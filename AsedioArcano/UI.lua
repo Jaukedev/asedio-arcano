@@ -11,7 +11,7 @@ local E, C = ns.Engine, ns.Core
 local UI = {}
 ns.UI = UI
 
-local CELL, SMALL = 17, 11
+local CELL, SMALL = 20, 13
 local W, H = E.W, E.H
 local COLORS = {
 	I = { 1, 0.82, 0.25 },   -- luz sagrada
@@ -39,7 +39,7 @@ UI.KEYS = KEYS
 
 local F = CreateFrame("Frame", "AsedioArcanoFrame", UIParent, "BackdropTemplate")
 UI.frame = F
-F:SetSize(440, 470)
+F:SetSize(480, 530)
 if F.SetBackdrop then
 	F:SetBackdrop({
 		bgFile = "Interface\\DialogFrame\\UI-DialogBox-Background-Dark",
@@ -87,10 +87,16 @@ local function grid(parent, cols, rows, cell, x, y)
 	for r = 1, rows do
 		g[r] = {}
 		for c = 1, cols do
+			-- dos capas: el color de la escuela abajo y el ícono encima, sumando brillo
+			local col = parent:CreateTexture(nil, "BORDER")
+			col:SetSize(cell - 1, cell - 1)
+			col:SetPoint("TOPLEFT", x + (c - 1) * cell, y - (rows - r) * cell)
+			col:SetColorTexture(EMPTY[1], EMPTY[2], EMPTY[3])
 			local t = parent:CreateTexture(nil, "ARTWORK")
-			t:SetSize(cell - 1, cell - 1)
-			t:SetPoint("TOPLEFT", x + (c - 1) * cell, y - (rows - r) * cell)
-			t:SetColorTexture(EMPTY[1], EMPTY[2], EMPTY[3])
+			t:SetAllPoints(col)
+			t:SetBlendMode("ADD")
+			t:SetAlpha(0)
+			t.col, t.small = col, cell < 12 -- en los tableros chicos el ícono no se distingue: solo color
 			g[r][c] = t
 		end
 	end
@@ -103,22 +109,23 @@ local function paint(t, k, a)
 	if t._k == k and t._a == a then return end -- no repintar lo mismo cada cuadro
 	t._k, t._a = k, a
 	if not k then
-		t:SetColorTexture(EMPTY[1], EMPTY[2], EMPTY[3], 1)
-		t:SetDesaturated(false)
-		if t.SetAlpha then t:SetAlpha(1) end
+		t.col:SetColorTexture(EMPTY[1], EMPTY[2], EMPTY[3], 1)
+		t:SetAlpha(0)
 		return
 	end
-	local icon = ICONS[k] or ICONS.G
-	t:SetTexture("Interface\\Icons\\" .. icon)
+	if k == true then k = "G" end
+	local c = COLORS[k] or COLORS.G
+	t.col:SetColorTexture(c[1] * 0.8, c[2] * 0.8, c[3] * 0.8, a < 1 and 0.3 or 1)
+	if t.small then t:SetAlpha(0); return end
+	t:SetTexture("Interface\Icons\\" .. (ICONS[k] or ICONS.G))
 	t:SetTexCoord(0.08, 0.92, 0.08, 0.92)
-	t:SetDesaturated(k == "G" or k == true or a < 1)
-	t:SetVertexColor(1, 1, 1, a)
-	if t.SetAlpha then t:SetAlpha(a) end
+	t:SetDesaturated(k == "G")
+	t:SetAlpha(a < 1 and 0.25 or 0.95)
 end
 
 local function setShown(g, on)
 	g.bg:SetShown(on)
-	for r = 1, g.rows do for c = 1, g.cols do g[r][c]:SetShown(on) end end
+	for r = 1, g.rows do for c = 1, g.cols do g[r][c]:SetShown(on); g[r][c].col:SetShown(on) end end
 end
 
 -- Una runa pequeña en una grilla de 4x2
@@ -148,20 +155,20 @@ UI.meter:SetPoint("BOTTOMLEFT", UI.meterBg, "BOTTOMLEFT")
 UI.meter:SetWidth(6)
 UI.meter:SetColorTexture(0.9, 0.15, 0.1)
 UI.board = grid(F, W, H, CELL, 76, top - 28)
-text(F, "GameFontNormalSmall", 258, top - 22):SetText("Próximas")
+text(F, "GameFontNormalSmall", 288, top - 22):SetText("Próximas")
 UI.next = {}
-for i = 1, 5 do UI.next[i] = grid(F, 4, 2, SMALL, 258, top - 36 - (i - 1) * 30) end
-UI.stats = text(F, "GameFontDisableSmall", 14, -446)
+for i = 1, 5 do UI.next[i] = grid(F, 4, 2, SMALL, 288, top - 36 - (i - 1) * 34) end
+UI.stats = text(F, "GameFontDisableSmall", 14, -500)
 UI.big = text(F, "GameFontNormalHuge", 76 + W * CELL / 2, top - 28 - H * CELL / 2, "CENTER")
 UI.fx = text(F, "GameFontNormalLarge", 76 + W * CELL / 2, top - 28 - H * CELL / 3, "CENTER")
 UI.fxLeft = 0
 
 -- Tableros rivales: uno grande en 1v1, hasta 4 chicos en grupo
-UI.rivalBig = grid(F, W, H, 8, 310, top - 46)
-UI.rivalBigName = text(F, "GameFontNormalSmall", 310, top - 32)
+UI.rivalBig = grid(F, W, H, 8, 350, top - 46)
+UI.rivalBigName = text(F, "GameFontNormalSmall", 350, top - 32)
 UI.rivalSmall, UI.rivalSmallName = {}, {}
 for i = 1, 4 do
-	local x, y = 310 + ((i - 1) % 2) * 60, top - 46 - math.floor((i - 1) / 2) * 190
+	local x, y = 350 + ((i - 1) % 2) * 60, top - 46 - math.floor((i - 1) / 2) * 190
 	UI.rivalSmall[i] = grid(F, W, H, 5, x, y)
 	UI.rivalSmallName[i] = text(F, "GameFontNormalSmall", x, y + 14)
 end

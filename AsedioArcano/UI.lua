@@ -1,0 +1,633 @@
+-- Ventana del juego: tu tablero, la reserva, las próximas runas, el medidor de
+-- escombros, los tableros rivales, el menú y una minibarra para cuando la escondes.
+--
+-- Teclas (solo mientras juegas y la ventana está abierta):
+--   ← →  mover · ↓ bajar · ↑ o X girar · Z girar al revés · Espacio soltar
+--   C o Mayús guardar · Esc esconder (la partida sigue)
+
+local _, ns = ...
+ns = ns or {}
+local E, C = ns.Engine, ns.Core
+local UI = {}
+ns.UI = UI
+
+local CELL, SMALL = 17, 11
+local W, H = E.W, E.H
+local COLORS = {
+	I = { 1, 0.82, 0.25 },   -- luz sagrada
+	O = { 0.62, 0.6, 0.55 },  -- piedra
+	T = { 0.45, 0.9, 0.25 },  -- vil
+	S = { 0.72, 0.45, 1 },    -- arcano
+	Z = { 0.45, 0.82, 1 },    -- escarcha
+	J = { 1, 0.47, 0.15 },    -- fuego
+	L = { 0.95, 0.35, 0.6 },  -- sangre
+	G = { 0.38, 0.33, 0.28 }, -- escombros
+}
+local EMPTY = { 0.035, 0.03, 0.05 }
+-- Cada runa es el ícono de su escuela de magia (los escombros, un cráneo gris)
+local ICONS = {
+	I = "Spell_Holy_HolyBolt", O = "Spell_Nature_StoneClawTotem", T = "Spell_Nature_CorrosiveBreath",
+	S = "Spell_Nature_StarFall", Z = "Spell_Frost_FrostBolt02", J = "Spell_Fire_FlameBolt",
+	L = "Spell_Shadow_LifeDrain02", G = "INV_Misc_Bone_ElfSkull_01",
+}
+
+local KEYS = {
+	LEFT = "left", RIGHT = "right", DOWN = "down", UP = "cw", X = "cw", Z = "ccw",
+	SPACE = "drop", C = "hold", LSHIFT = "hold", RSHIFT = "hold",
+}
+UI.KEYS = KEYS
+
+local F = CreateFrame("Frame", "AsedioArcanoFrame", UIParent, "BackdropTemplate")
+UI.frame = F
+F:SetSize(440, 470)
+if F.SetBackdrop then
+	F:SetBackdrop({
+		bgFile = "Interface\\DialogFrame\\UI-DialogBox-Background-Dark",
+		edgeFile = "Interface\\DialogFrame\\UI-DialogBox-Gold-Border",
+		tile = true, tileSize = 32, edgeSize = 32, insets = { left = 11, right = 12, top = 12, bottom = 11 },
+	})
+end
+local header = F:CreateTexture(nil, "ARTWORK")
+header:SetTexture("Interface\\DialogFrame\\UI-DialogBox-Header")
+header:SetSize(300, 64)
+header:SetPoint("TOP", 0, 12)
+F.TitleText = F:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+F.TitleText:SetPoint("TOP", header, "TOP", 0, -14)
+local close = CreateFrame("Button", nil, F, "UIPanelCloseButton")
+close:SetPoint("TOPRIGHT", -4, -4)
+F:SetPoint("CENTER", 0, 40)
+F:SetFrameStrata("HIGH")
+F:SetMovable(true)
+F:EnableMouse(true)
+F:RegisterForDrag("LeftButton")
+F:SetScript("OnDragStart", F.StartMoving)
+F:SetScript("OnDragStop", function(self)
+	self:StopMovingOrSizing()
+	local p, _, rp, x, y = self:GetPoint()
+	if ns.db then ns.db.window = { p, rp, x, y } end
+end)
+F:Hide()
+if UISpecialFrames then table.insert(UISpecialFrames, "AsedioArcanoFrame") end -- Esc la cierra fuera de partida
+if F.TitleText then F.TitleText:SetText("Asedio Arcano") end
+
+local function text(parent, font, x, y, anchor)
+	local t = parent:CreateFontString(nil, "OVERLAY", font or "GameFontNormal")
+	t:SetPoint(anchor or "TOPLEFT", x, y)
+	return t
+end
+
+-- Una grilla de texturas de cols x rows, fila 1 abajo.
+local function grid(parent, cols, rows, cell, x, y)
+	local g = { cols = cols, rows = rows, cell = cell }
+	local bg = parent:CreateTexture(nil, "BACKGROUND")
+	bg:SetPoint("TOPLEFT", x - 1, y + 1)
+	bg:SetSize(cols * cell + 2, rows * cell + 2)
+	bg:SetColorTexture(0.6, 0.47, 0.18, 0.9) -- filete dorado
+	g.bg = bg
+	for r = 1, rows do
+		g[r] = {}
+		for c = 1, cols do
+			local t = parent:CreateTexture(nil, "ARTWORK")
+			t:SetSize(cell - 1, cell - 1)
+			t:SetPoint("TOPLEFT", x + (c - 1) * cell, y - (rows - r) * cell)
+			t:SetColorTexture(EMPTY[1], EMPTY[2], EMPTY[3])
+			g[r][c] = t
+		end
+	end
+	return g
+end
+
+-- k: letra de la runa (o true = escombro sin tipo), nil = vacía; a < 1 = sombra
+local function paint(t, k, a)
+	a = a or 1
+	if t._k == k and t._a == a then return end -- no repintar lo mismo cada cuadro
+	t._k, t._a = k, a
+	if not k then
+		t:SetColorTexture(EMPTY[1], EMPTY[2], EMPTY[3], 1)
+		t:SetDesaturated(false)
+		if t.SetAlpha then t:SetAlpha(1) end
+		return
+	end
+	local icon = ICONS[k] or ICONS.G
+	t:SetTexture("Interface\\Icons\\" .. icon)
+	t:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+	t:SetDesaturated(k == "G" or k == true or a < 1)
+	t:SetVertexColor(1, 1, 1, a)
+	if t.SetAlpha then t:SetAlpha(a) end
+end
+
+local function setShown(g, on)
+	g.bg:SetShown(on)
+	for r = 1, g.rows do for c = 1, g.cols do g[r][c]:SetShown(on) end end
+end
+
+-- Una runa pequeña en una grilla de 4x2
+local function drawPiece(g, k)
+	for r = 1, g.rows do for c = 1, g.cols do paint(g[r][c], nil) end end
+	if not k then return end
+	for _, cell in ipairs(E.ROT[k][0]) do
+		local r, c = 3 - cell[1], cell[2]
+		if k == "I" then r = 1 end
+		if g[r] and g[r][c] then paint(g[r][c], k) end
+	end
+end
+
+-- Contenido
+local top = -32
+UI.timer = text(F, "GameFontNormalLarge", 0, top, "TOP")
+UI.score = text(F, "GameFontHighlight", 14, top)
+UI.rivalLabel = text(F, "GameFontHighlight", -14, top, "TOPRIGHT")
+text(F, "GameFontNormalSmall", 14, top - 22):SetText("Reserva")
+UI.hold = grid(F, 4, 2, SMALL, 14, top - 36)
+UI.meterBg = F:CreateTexture(nil, "BACKGROUND")
+UI.meterBg:SetPoint("TOPLEFT", 66, top - 28)
+UI.meterBg:SetSize(6, H * CELL)
+UI.meterBg:SetColorTexture(0.1, 0.05, 0.05, 0.9)
+UI.meter = F:CreateTexture(nil, "ARTWORK")
+UI.meter:SetPoint("BOTTOMLEFT", UI.meterBg, "BOTTOMLEFT")
+UI.meter:SetWidth(6)
+UI.meter:SetColorTexture(0.9, 0.15, 0.1)
+UI.board = grid(F, W, H, CELL, 76, top - 28)
+text(F, "GameFontNormalSmall", 258, top - 22):SetText("Próximas")
+UI.next = {}
+for i = 1, 5 do UI.next[i] = grid(F, 4, 2, SMALL, 258, top - 36 - (i - 1) * 30) end
+UI.stats = text(F, "GameFontDisableSmall", 14, -446)
+UI.big = text(F, "GameFontNormalHuge", 76 + W * CELL / 2, top - 28 - H * CELL / 2, "CENTER")
+UI.fx = text(F, "GameFontNormalLarge", 76 + W * CELL / 2, top - 28 - H * CELL / 3, "CENTER")
+UI.fxLeft = 0
+
+-- Tableros rivales: uno grande en 1v1, hasta 4 chicos en grupo
+UI.rivalBig = grid(F, W, H, 8, 310, top - 46)
+UI.rivalBigName = text(F, "GameFontNormalSmall", 310, top - 32)
+UI.rivalSmall, UI.rivalSmallName = {}, {}
+for i = 1, 4 do
+	local x, y = 310 + ((i - 1) % 2) * 60, top - 46 - math.floor((i - 1) / 2) * 190
+	UI.rivalSmall[i] = grid(F, W, H, 5, x, y)
+	UI.rivalSmallName[i] = text(F, "GameFontNormalSmall", x, y + 14)
+end
+
+-- Menú
+local menu = CreateFrame("Frame", nil, F)
+UI.menu = menu
+menu:SetPoint("TOPLEFT", 10, -26)
+menu:SetPoint("BOTTOMRIGHT", -10, 10)
+menu:SetFrameLevel(F:GetFrameLevel() + 20)
+local shade = menu:CreateTexture(nil, "BACKGROUND")
+shade:SetAllPoints()
+shade:SetColorTexture(0.03, 0.01, 0.06, 0.93)
+UI.result = text(menu, "GameFontNormalLarge", 0, -18, "TOP")
+UI.rankText = text(menu, "GameFontHighlight", 0, -58, "TOP")
+UI.searchText = text(menu, "GameFontNormal", 0, -330, "TOP")
+
+local function button(label, y, onClick, width)
+	local b = CreateFrame("Button", nil, menu, "UIPanelButtonTemplate")
+	b:SetSize(width or 220, 26)
+	b:SetPoint("TOP", 0, y)
+	b:SetText(label)
+	b:SetScript("OnClick", onClick)
+	return b
+end
+
+UI.queueBtn = button("1v1 en fila", -110, function()
+	if ns.Net.state == "idle" then ns.Net.Search() else ns.Net.Cancel() end
+end)
+UI.botBtn = button("Contra el bot", -146, function() ns.Match.StartBot(ns.db.botLevel) end)
+UI.levelBtn = button("", -176, function()
+	ns.db.botLevel = ns.db.botLevel % 3 + 1
+	UI.Refresh()
+end, 160)
+UI.soloBtn = button("Récord (2 minutos)", -212, function() ns.Match.StartSolo() end)
+UI.groupBtn = button("Asedio en grupo", -248, function() ns.Net.GroupInvite() end)
+-- Durante una partida el menú se abre encima (pausa contra el bot o en récord) y deja cambiar de modo
+UI.resumeBtn = button("Seguir jugando", -288, function() UI.SetMenu(false) end, 150)
+UI.resumeBtn:ClearAllPoints()
+UI.resumeBtn:SetPoint("TOPRIGHT", menu, "TOP", -4, -288)
+UI.leaveBtn = button("Abandonar", -288, function() UI.SetMenu(false); ns.Match.Leave() end, 150)
+UI.leaveBtn:ClearAllPoints()
+UI.leaveBtn:SetPoint("TOPLEFT", menu, "TOP", 4, -288)
+UI.menuBtn = CreateFrame("Button", nil, F, "UIPanelButtonTemplate")
+UI.menuBtn:SetSize(64, 20)
+UI.menuBtn:SetPoint("BOTTOMRIGHT", -16, 14)
+UI.menuBtn:SetText("Menú")
+UI.menuBtn:SetScript("OnClick", function() UI.SetMenu(true) end)
+
+function UI.SetMenu(on)
+	UI.menuOpen = on
+	ns.Match.SetPaused(on)
+	UI.Refresh()
+end
+
+UI.helpText = text(menu, "GameFontDisableSmall", 0, -370, "TOP")
+UI.helpText:SetWidth(380)
+UI.helpText:SetText("← → mover · ↓ bajar · ↑/X girar · Z girar al revés · Espacio soltar · C guardar · Esc esconder\\n" ..
+	"Limpia líneas para mandar escombros. Gana quien haga más KO en 2 minutos.")
+
+-- El botón del Asedio: al lado del orbe (o donde lo arrastres). En vuelo crece bajo el
+-- temporizador del vuelo para invitarte a jugar; al aterrizar vuelve a su lugar.
+local mini = CreateFrame("Button", "AsedioArcanoMini", UIParent, "BackdropTemplate")
+UI.mini = mini
+mini:SetFrameStrata("MEDIUM")
+mini:SetMovable(true)
+mini:SetClampedToScreen(true)
+mini:RegisterForDrag("LeftButton")
+mini:SetScript("OnDragStart", function(self) if not self.wide then self:StartMoving() end end)
+mini:SetScript("OnDragStop", function(self)
+	self:StopMovingOrSizing()
+	local p, _, rp, x, y = self:GetPoint()
+	if ns.db then ns.db.launcher = { p, rp, x, y } end
+end)
+if mini.SetBackdrop then
+	mini:SetBackdrop({ bgFile = "Interface\\Tooltips\\UI-Tooltip-Background", edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
+		edgeSize = 12, insets = { left = 3, right = 3, top = 3, bottom = 3 } })
+	mini:SetBackdropColor(0.06, 0.03, 0.1, 0.95)
+	mini:SetBackdropBorderColor(1, 0.8, 0.3)
+end
+mini.icon = mini:CreateTexture(nil, "ARTWORK")
+mini.icon:SetTexture("Interface\\Icons\\Spell_Nature_StarFall")
+mini.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+mini.glow = mini:CreateTexture(nil, "OVERLAY")
+mini.glow:SetTexture("Interface\\Buttons\\UI-ActionButton-Border")
+mini.glow:SetBlendMode("ADD")
+mini.glow:SetPoint("CENTER", mini.icon, "CENTER")
+mini.pulse = mini.glow:CreateAnimationGroup()
+mini.pulse:SetLooping("BOUNCE")
+local fade = mini.pulse:CreateAnimation("Alpha")
+fade:SetFromAlpha(1)
+fade:SetToAlpha(0.25)
+fade:SetDuration(0.8)
+UI.miniText = mini:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+mini.sub = mini:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+mini:SetHighlightTexture("Interface\\Buttons\\ButtonHilight-Square", "ADD")
+mini:SetScript("OnClick", function() UI.Toggle() end)
+mini:SetScript("OnEnter", function(self)
+	GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
+	GameTooltip:SetText("Asedio Arcano")
+	GameTooltip:AddLine("Clic: abrir el juego", 1, 1, 1)
+	if not self.wide then GameTooltip:AddLine("Arrástralo para moverlo", 0.7, 0.7, 0.7) end
+	GameTooltip:Show()
+end)
+mini:SetScript("OnLeave", function() GameTooltip:Hide() end)
+mini:Hide()
+
+local function place(wide)
+	mini.wide = wide
+	mini:ClearAllPoints()
+	mini.icon:ClearAllPoints()
+	UI.miniText:ClearAllPoints()
+	mini.sub:ClearAllPoints()
+	if wide then
+		mini:SetSize(230, 42)
+		mini.icon:SetSize(30, 30)
+		mini.icon:SetPoint("LEFT", 6, 0)
+		UI.miniText:SetPoint("TOPLEFT", mini.icon, "TOPRIGHT", 8, -1)
+		mini.sub:SetPoint("BOTTOMLEFT", mini.icon, "BOTTOMRIGHT", 8, 1)
+		local timer = _G.PolestarFlightTimer
+		if timer and timer:IsShown() then mini:SetPoint("TOP", timer, "BOTTOM", 0, -6) else mini:SetPoint("TOP", 0, -120) end
+		mini.glow:SetSize(58, 58)
+		mini.pulse:Play()
+	else
+		mini:SetSize(38, 38)
+		mini.icon:SetSize(28, 28)
+		mini.icon:SetPoint("CENTER")
+		mini.sub:SetPoint("TOP", mini, "BOTTOM", 0, -1)
+		local pos, orb = ns.db and ns.db.launcher, _G.OrbeDeDalaranFloat
+		if pos and pos[1] then mini:SetPoint(pos[1], UIParent, pos[2], pos[3], pos[4])
+		elseif orb then mini:SetPoint("RIGHT", orb, "LEFT", -6, 0)
+		else mini:SetPoint("TOP", 0, -120) end
+		mini.glow:SetSize(0.1, 0.1)
+		mini.pulse:Stop()
+	end
+	UI.miniText:SetShown(wide)
+end
+
+-- Aviso con hasta dos botones (sugerir al volar, invitación de grupo, aterrizaje)
+local toast = CreateFrame("Frame", "AsedioArcanoToast", UIParent, "BackdropTemplate")
+UI.toast = toast
+toast:SetSize(320, 74)
+toast:SetPoint("TOP", 0, -160)
+toast:SetFrameStrata("DIALOG")
+if toast.SetBackdrop then
+	toast:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1 })
+	toast:SetBackdropColor(0.05, 0.02, 0.1, 0.92)
+	toast:SetBackdropBorderColor(0.7, 0.45, 1, 0.9)
+end
+toast.text = text(toast, "GameFontHighlight", 0, -10, "TOP")
+toast.text:SetWidth(300)
+toast.b = {}
+for i = 1, 3 do
+	local b = CreateFrame("Button", nil, toast, "UIPanelButtonTemplate")
+	b:SetSize(96, 22)
+	b:SetPoint("BOTTOM", (i - 2) * 102, 8)
+	toast.b[i] = b
+end
+toast:Hide()
+
+-- opts = { { "Texto", fn }, ... }; secs = se cierra solo
+function UI.Toast(msg, opts, secs)
+	toast.text:SetText(msg)
+	opts = opts or {}
+	for i = 1, 3 do
+		local o = opts[i]
+		toast.b[i]:SetShown(o ~= nil)
+		if o then
+			toast.b[i]:SetText(o[1])
+			toast.b[i]:SetScript("OnClick", function() toast:Hide(); if o[2] then o[2]() end end)
+		end
+	end
+	toast:Show()
+	toast.until_ = secs and (GetTime() + secs) or nil
+	if PlaySound and SOUNDKIT and SOUNDKIT.TELL_MESSAGE then PlaySound(SOUNDKIT.TELL_MESSAGE) end
+end
+toast:SetScript("OnUpdate", function(self)
+	if self.until_ and GetTime() > self.until_ then self:Hide() end
+end)
+
+-- Dibujo
+local function fmtTime(s)
+	s = math.max(0, math.ceil(s))
+	return ("%d:%02d"):format(math.floor(s / 60), s % 60)
+end
+
+local function drawRival(g, r)
+	for row = 1, H do
+		local src = r.g and r.g.board[row] or (r.board and r.board[row])
+		for col = 1, W do
+			local v = src and src[col]
+			if v == true then paint(g[row][col], "G")
+			elseif v then paint(g[row][col], COLORS[v] and v or "G")
+			else paint(g[row][col], nil) end
+		end
+	end
+end
+
+function UI.Draw()
+	local m = ns.Match.cur
+	if not m then return end
+	local g = m.g
+	local cur = g.cur
+	local ghost = g:Ghost()
+	local piece, shadow = {}, {}
+	if not g.over and m.countdown <= 0 then
+		for _, c in ipairs(E.Cells(cur.k, cur.r, cur.x, cur.y)) do piece[c[1] * 100 + c[2]] = true end
+		for _, c in ipairs(E.Cells(cur.k, cur.r, cur.x, ghost)) do shadow[c[1] * 100 + c[2]] = true end
+	end
+	for r = 1, H do
+		local row = g.board[r]
+		for c = 1, W do
+			local t, key = UI.board[r][c], r * 100 + c
+			if piece[key] then paint(t, cur.k)
+			elseif row[c] then paint(t, row[c])
+			elseif shadow[key] then paint(t, cur.k, 0.3)
+			else paint(t, nil) end
+		end
+	end
+	drawPiece(UI.hold, g.hold)
+	local nx = g:Next(5)
+	for i = 1, 5 do drawPiece(UI.next[i], nx[i]) end
+	UI.meter:SetHeight(math.max(0.01, math.min(H, g:Pending()) * CELL))
+	UI.meter:SetShown(g:Pending() > 0)
+
+	UI.timer:SetText(m.countdown > 0 and "" or fmtTime(g:Left()))
+	UI.big:SetText(m.countdown > 0 and tostring(math.ceil(m.countdown)) or (m.paused and "Pausa" or ""))
+	if m.mode == "solo" then
+		UI.score:SetText(("Puntos %d"):format(g.score))
+		UI.rivalLabel:SetText(("Récord %d"):format(ns.db.best))
+	else
+		UI.score:SetText(("|cffb48cffKO %d|r"):format(m.kos))
+		UI.rivalLabel:SetText(("caíste %d"):format(g.kod))
+	end
+	UI.stats:SetText(("Líneas %d · Enviados %d · Puntos %d"):format(g.lines, g.sent, g.score))
+
+	local n = #m.order
+	setShown(UI.rivalBig, n == 1)
+	UI.rivalBigName:SetShown(n == 1)
+	for i = 1, 4 do
+		setShown(UI.rivalSmall[i], n > 1 and i <= n)
+		UI.rivalSmallName[i]:SetShown(n > 1 and i <= n)
+	end
+	for i, name in ipairs(m.order) do
+		local r = m.rivals[name]
+		local label = ("%s  KO %d%s"):format(name, r.kos, r.gone and " (se fue)" or "")
+		if n == 1 then
+			drawRival(UI.rivalBig, r)
+			UI.rivalBigName:SetText(label)
+		elseif i <= 4 then
+			drawRival(UI.rivalSmall[i], r)
+			UI.rivalSmallName[i]:SetText(label)
+		end
+	end
+	if UI.fxLeft > 0 then UI.fxLeft = UI.fxLeft - 0.03 else UI.fx:SetText("") end
+end
+
+function UI.Fx(kind, a, b, c)
+	local msg
+	if kind == "lines" then
+		local names = { "", "Doble", "Triple", "¡Asedio!" }
+		if b then msg = "Giro arcano" .. (a > 1 and " doble" or "")
+		elseif a > 1 then msg = names[a] end
+		if c and c >= 1 then msg = (msg and msg .. " · " or "") .. "Combo " .. c end
+	elseif kind == "ko" then
+		msg = "|cff40ff40KO a " .. tostring(a) .. "|r"
+		if PlaySound and SOUNDKIT and SOUNDKIT.RAID_WARNING then PlaySound(SOUNDKIT.RAID_WARNING) end
+	elseif kind == "fall" then
+		msg = "|cffff4040Caíste|r"
+	elseif kind == "left" then
+		msg = tostring(a) .. " se fue"
+	end
+	if msg then UI.fx:SetText(msg); UI.fxLeft = 1.2 end
+end
+
+local function hideBoards(on)
+	setShown(UI.board, on); setShown(UI.hold, on)
+	for i = 1, 5 do setShown(UI.next[i], on) end
+	if not on then
+		setShown(UI.rivalBig, false); UI.rivalBigName:Hide()
+		for i = 1, 4 do setShown(UI.rivalSmall[i], false); UI.rivalSmallName[i]:Hide() end
+	end
+end
+
+function UI.Refresh()
+	if not ns.db then return end
+	local m = ns.Match.cur
+	local playing = m and not m.finished
+	if not playing then UI.menuOpen = false end
+	menu:SetShown(not playing or UI.menuOpen)
+	UI.menuBtn:SetShown(playing and not UI.menuOpen)
+	UI.resumeBtn:SetShown(playing)
+	UI.leaveBtn:SetShown(playing)
+	local vsPeople = m and (m.mode == "net" or m.mode == "group")
+	UI.leaveBtn:SetText(vsPeople and "Abandonar (pierdes)" or "Abandonar")
+	UI.Bind(F:IsShown() and playing and not UI.menuOpen)
+	local title = ns.Rank.Title(ns.db.rating)
+	UI.rankText:SetText(("Rango %s (%d) · %dV %dD %dE · Récord %d"):format(title, ns.db.rating,
+		ns.db.wins, ns.db.losses, ns.db.draws, ns.db.best))
+	UI.levelBtn:SetText("Nivel del bot: " .. ns.Bot.LEVELS[ns.db.botLevel].name)
+	local searching = ns.Net.state ~= "idle"
+	UI.queueBtn:SetText(searching and "Cancelar búsqueda" or "1v1 en fila")
+	UI.searchText:SetText(searching and "Buscando rival… puedes jugar contra el bot mientras." or "")
+	UI.groupBtn:SetEnabled(IsInGroup and IsInGroup() or false)
+	if not (m and m.finished) then UI.result:SetText("") end
+	UI.UpdateMini()
+end
+
+function UI.UpdateMini()
+	if not ns.db then return end
+	if F:IsShown() then mini:Hide(); return end
+	local m = ns.Match.cur
+	local active = m and not m.finished
+	local wide = (UnitOnTaxi and UnitOnTaxi("player") and ns.db.suggest) and true or false
+	if mini.wide ~= wide or not mini:IsShown() then place(wide) end
+	local status = active and (InCombatLockdown() and "en combate" or m.paused and "en pausa" or fmtTime(m.g:Left()))
+	local searching = ns.Net.state ~= "idle"
+	UI.miniText:SetText(active and "Seguir el asedio" or "Jugar Asedio Arcano")
+	if wide then
+		mini.sub:SetText(active and ("%s · KO %d"):format(status, m.kos) or searching and "buscando rival…" or "duelo de runas mientras vuelas")
+	else
+		mini.sub:SetText(active and status or searching and "buscando…" or "")
+	end
+	mini:Show()
+end
+
+function UI.Show()
+	if InCombatLockdown() then C.Say("termina el combate primero."); return end
+	F:Show()
+end
+
+function UI.Toggle()
+	if F:IsShown() then F:Hide() else UI.Show() end
+end
+
+-- Eventos desde Match / Net
+function UI.OnStart(m)
+	UI.menuOpen = false
+	hideBoards(true)
+	UI.result:SetText("")
+	UI.Show()
+	UI.Refresh()
+	if PlaySound and SOUNDKIT and SOUNDKIT.READY_CHECK then PlaySound(SOUNDKIT.READY_CHECK) end
+end
+
+function UI.OnFinish(m)
+	local msg
+	if m.mode == "solo" then
+		msg = ("Terminó: %d puntos%s"):format(m.g.score, m.g.score >= ns.db.best and " · |cff40ff40¡nuevo récord!|r" or "")
+	else
+		local word = m.result == 1 and "|cff40ff40Victoria|r" or m.result == 0 and "|cffff4040Derrota|r" or "Empate"
+		msg = ("%s · KO %d, caíste %d"):format(word, m.kos, m.g.kod)
+		if m.forfeit then msg = msg .. " (el rival se fue)" end
+		if m.change and m.change ~= 0 then msg = msg .. (" · %+d"):format(m.change) end
+	end
+	UI.result:SetText(msg)
+	UI.Refresh()
+	if not F:IsShown() then UI.Toast("Asedio Arcano: " .. msg, { { "Ver", UI.Show }, { "Cerrar" } }, 15) end
+	if ns.Flight then ns.Flight.MatchEnded() end
+end
+
+function UI.OnLeave()
+	hideBoards(false)
+	UI.Refresh()
+end
+
+function UI.OnSearch() UI.Refresh() end
+
+function UI.GroupInvite(leader)
+	UI.Toast(leader .. " te invita a un asedio en grupo.", { { "Unirme", ns.Net.JoinGroup }, { "No" } }, 10)
+end
+
+-- Teclado
+local held, heldFor, repeatIn = {}, {}, {}
+local DAS, ARR, SOFT = 0.17, 0.05, 0.04
+
+local function playing()
+	local m = ns.Match.cur
+	return m and not m.finished and not m.paused and not UI.menuOpen and m.countdown <= 0 and not m.g.over
+end
+
+local function act(a)
+	local g = ns.Match.cur.g
+	if a == "left" then g:Move(-1)
+	elseif a == "right" then g:Move(1)
+	elseif a == "down" then g:SoftDrop()
+	elseif a == "cw" then g:Rotate(1)
+	elseif a == "ccw" then g:Rotate(-1)
+	elseif a == "drop" then g:HardDrop()
+	elseif a == "hold" then g:Hold() end
+end
+
+-- Las teclas se toman con atajos temporales (override bindings) solo mientras juegas con la
+-- ventana abierta: así funcionan aunque otra ventana tenga el foco, y Espacio no salta.
+-- Se sueltan al cerrar, al terminar y antes del combate (en combate no se pueden tocar).
+local heldKey = {}
+local keyBtn = CreateFrame("Button", "AsedioArcanoKeys", UIParent)
+keyBtn:RegisterForClicks("AnyDown", "AnyUp")
+keyBtn:SetScript("OnClick", function(_, key, down) UI.Press(key, down ~= false) end)
+
+function UI.Press(key, down)
+	if key == "ESCAPE" then if down then F:Hide() end return end
+	local a = KEYS[key]
+	if not a then return end
+	if not down then held[a] = nil; return end
+	if not playing() then return end
+	act(a)
+	if a == "left" or a == "right" or a == "down" then
+		held[a], heldKey[a], repeatIn[a] = true, key, a == "down" and SOFT or DAS
+	end
+end
+
+local bound = false
+function UI.Bind(on)
+	if on == bound or InCombatLockdown() or not SetOverrideBindingClick then return end
+	bound = on
+	ClearOverrideBindings(keyBtn)
+	if not on then wipe(held); return end
+	for key in pairs(KEYS) do SetOverrideBindingClick(keyBtn, true, key, "AsedioArcanoKeys", key) end
+	SetOverrideBindingClick(keyBtn, true, "ESCAPE", "AsedioArcanoKeys", "ESCAPE")
+end
+
+F:SetScript("OnUpdate", function(_, dt)
+	if playing() then
+		for a in pairs(held) do
+			-- por si no llega el "soltar" de la tecla
+			if IsKeyDown and heldKey[a] and not IsKeyDown(heldKey[a]) then held[a] = nil end
+		end
+		for a in pairs(held) do
+			repeatIn[a] = repeatIn[a] - dt
+			while repeatIn[a] <= 0 do
+				act(a)
+				repeatIn[a] = repeatIn[a] + (a == "down" and SOFT or ARR)
+			end
+		end
+	else
+		wipe(held)
+	end
+	UI.Draw()
+	local m = ns.Match.cur
+	UI.Bind(m and not m.finished and not UI.menuOpen or false)
+end)
+
+F:SetScript("OnShow", function()
+	if ns.db and ns.db.window and ns.db.window[1] then
+		F:ClearAllPoints()
+		F:SetPoint(ns.db.window[1], UIParent, ns.db.window[2], ns.db.window[3], ns.db.window[4])
+	end
+	ns.Match.SetPaused(false)
+	UI.Refresh()
+end)
+F:SetScript("OnHide", function()
+	UI.Bind(false)
+	wipe(held)
+	ns.Match.SetPaused(true)
+	UI.Refresh()
+end)
+
+-- En combate el tablero se esconde (el teclado no se puede soltar con seguridad en combate).
+C.On("PLAYER_REGEN_DISABLED", function()
+	if F:IsShown() then F:Hide() end
+	ns.Match.SetPaused(true)
+	if ns.Match.Active() and ns.Match.cur.mode ~= "bot" and ns.Match.cur.mode ~= "solo" then
+		C.Say("entraste en combate: el tablero se esconde, pero tu rival sigue jugando.")
+	end
+end)
+C.On("PLAYER_REGEN_ENABLED", function() UI.UpdateMini() end)
+
+C_Timer.NewTicker(0.5, function() if ns.db then UI.UpdateMini() end end)

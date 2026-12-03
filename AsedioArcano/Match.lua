@@ -95,7 +95,7 @@ function M.Attack(m, n, hole)
 	if r.g then
 		r.g:Receive(n, hole)
 	else
-		send(m, "A", n, hole, r.name)
+		send(m, "A", n, hole, C.Enc(r.name))
 	end
 	ui("Fx", "attack", n, r.name)
 end
@@ -105,7 +105,7 @@ function M.OnMyKO(m)
 	local by = m.lastFrom
 	if not by or not m.rivals[by] then by = m.order[1] end
 	if by and m.rivals[by] then m.rivals[by].kos = m.rivals[by].kos + 1 end
-	if m.mode == "net" or m.mode == "group" then send(m, "K", by or "-") end
+	if m.mode == "net" or m.mode == "group" then send(m, "K", by and C.Enc(by) or "-") end
 	m.lastFrom = nil
 	ui("Fx", "fall", by)
 end
@@ -125,6 +125,7 @@ function M.OnNet(sender, cmd, a, b, c)
 	if not m or m.finished or not m.rivals[sender] then return end
 	local r = m.rivals[sender]
 	r.last = GetTime()
+	a, c = cmd == "K" and C.Dec(a) or a, cmd == "A" and C.Dec(c) or c
 	if cmd == "A" then
 		if c == C.Me() or #m.order == 1 then
 			m.g:Receive(tonumber(a) or 0, tonumber(b) or 1)

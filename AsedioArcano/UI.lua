@@ -472,7 +472,7 @@ function UI.Refresh()
 	UI.levelBtn:SetText("Nivel del bot: " .. ns.Bot.LEVELS[ns.db.botLevel].name)
 	local searching = ns.Net.state ~= "idle"
 	UI.queueBtn:SetText(searching and "Cancelar búsqueda" or "1v1 en fila")
-	UI.searchText:SetText(searching and "Buscando en tu grupo, hermandad y cerca. ¿Un amigo? /asedio retar Nombre" or "")
+	UI.searchText:SetText(searching and "Buscando rival… ¿Un amigo? /asedio retar Nombre Apellido" or "")
 	UI.groupBtn:SetEnabled(IsInGroup and IsInGroup() or false)
 	if not (m and m.finished) then UI.result:SetText("") end
 	UI.UpdateMini()

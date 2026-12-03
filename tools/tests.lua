@@ -321,3 +321,37 @@ check("en vuelo el botón crece", UI.mini.wide, true)
 check("asedio en la sala de juegos", SalaDeJuegos.games[1].id, "asedio")
 SalaDeJuegos.Open()
 check("menú con el asedio", SalaDeJuegos.rows[1].name:GetText(), "Asedio Arcano")
+
+-- WoW Forever: nombre y apellido. El remitente llega "Nombre Apellido"; tu propio aviso no te invita
+M.Leave()
+Net.Cancel()
+STUB_NAME, STUB_SURNAME, SENT = "Deme", "Té", {}
+check("me llamo con apellido", ns.Core.Me(), "Deme Té")
+Net.Search()
+SENT = {}
+Fire("CHAT_MSG_ADDON", "AsedioA", "Q 1000 1", "GUILD", "Deme Té")
+check("mi propio aviso no me invita", #SENT, 0)
+check("sigo buscando", Net.state, "searching")
+Fire("CHAT_MSG_ADDON", "AsedioA", "Q 1000 1", "CHANNEL", "Zoe Paz")
+check("invito a Zoe Paz por susurro", lastSent()[3] .. " " .. lastSent()[4], "WHISPER Zoe Paz")
+local zs = lastSent()[2]:match("^I (%d+)")
+Fire("CHAT_MSG_ADDON", "AsedioA", "Y " .. zs, "WHISPER", "Zoe Paz")
+check("arranca con Zoe Paz", M.cur.mode == "net" and M.cur.rivals["Zoe Paz"] ~= nil, true)
+run(3.1)
+Fire("CHAT_MSG_ADDON", "AsedioA", "K Deme_Té", "WHISPER", "Zoe Paz")
+check("me derriba por mi nombre completo", M.cur.kos, 1)
+M.Leave()
+-- en grupo, los nombres con apellido viajan sin espacios
+STUB_GROUP, SENT, TIMERS = true, {}, {}
+Net.GroupInvite()
+local gs = lastSent()[2]:match("^S (%d+)")
+Fire("CHAT_MSG_ADDON", "AsedioA", "J " .. gs, "PARTY", "Ana Sol")
+for _, f in ipairs(TIMERS) do f() end
+check("lista del grupo", lastSent()[2], "P " .. gs .. " Deme_Té,Ana_Sol")
+check("rival con apellido", M.cur.rivals["Ana Sol"] ~= nil, true)
+M.Leave()
+STUB_GROUP, STUB_SURNAME = false, nil
+-- retar con nombre y apellido
+SlashCmdList.ASEDIOARCANO("retar Zoe Paz")
+check("reto con apellido", lastSent()[4], "Zoe Paz")
+Net.Cancel()

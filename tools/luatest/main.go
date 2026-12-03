@@ -57,7 +57,7 @@ UISpecialFrames, SlashCmdList = {}, {}
 TIMERS = {}
 C_Timer = { After = function(_, f) TIMERS[#TIMERS + 1] = f end, NewTicker = function() return { Cancel = noop } end }
 C_ChatInfo = { RegisterAddonMessagePrefix = noop, SendAddonMessage = function(...) SENT = SENT or {}; SENT[#SENT + 1] = { ... } end }
-function UnitName() return STUB_NAME or "Deme" end
+function UnitName() return STUB_NAME or "Deme", STUB_SURNAME end
 function GetRealmName() return "Forever" end
 function UnitLevel() return 31 end
 function UnitClass() return "Cazador", "HUNTER" end

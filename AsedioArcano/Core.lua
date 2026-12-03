@@ -14,13 +14,18 @@ local DEFAULTS = {
 	suggest = true, window = {}, history = {},
 }
 
-function C.Me() return (UnitName("player")) end
--- "Nombre-Reino" → "Nombre"
--- Sin el reino si es el tuyo; con el reino si es otro (para poder susurrarle)
-function C.Short(name)
-	if name and Ambiguate then return Ambiguate(name, "none") end
-	return name and name:match("^[^%-]+") or name
+-- En WoW Forever cada personaje tiene nombre y apellido: UnitName da los dos y el remitente de un
+-- mensaje llega como "Nombre Apellido". Con solo el nombre no te reconoces y te invitas a ti mismo.
+function C.Me()
+	local n, s = UnitName("player")
+	if s and s ~= "" then return n .. " " .. s end
+	return n
 end
+-- "Nombre-Reino" → "Nombre" (el apellido, separado por espacio, se queda)
+function C.Short(name) return name and name:match("^[^%-]+") or name end
+-- Los nombres viajan sin espacios dentro de los mensajes (se separan por espacios)
+function C.Enc(name) return (tostring(name):gsub(" ", "_")) end
+function C.Dec(s) return s and (s:gsub("_", " ")) end
 
 local handlers = {}
 function C.On(event, f)
@@ -57,7 +62,7 @@ SlashCmdList.ASEDIOARCANO = function(arg)
 	elseif arg == "bot" then ns.Match.StartBot(ns.db.botLevel)
 	elseif arg == "solo" or arg == "record" then ns.Match.StartSolo()
 	elseif arg == "grupo" then ns.Net.GroupInvite()
-	elseif arg:match("^retar") then ns.Net.Challenge(raw:match("[Rr]etar%s+(%S+)"))
+	elseif arg:match("^retar") then ns.Net.Challenge(raw:match("[Rr]etar%s+(.-)%s*$"))
 	elseif arg == "salir" then ns.Match.Leave()
 	elseif arg == "sugerir" then
 		ns.db.suggest = not ns.db.suggest

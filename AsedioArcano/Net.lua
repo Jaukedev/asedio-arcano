@@ -1,8 +1,7 @@
 -- En línea, solo con mensajes de addon (nada de servidores externos).
 --
--- Fila 1v1: los que buscan avisan "Q" cada 8 s a su grupo, a su hermandad y a los que estén cerca
--- (YELL). En Classic no se puede usar un canal propio: Blizzard bloquea los mensajes de addon por
--- CHANNEL desde 1.13.3. Para un amigo lejos: /asedio retar Nombre (le avisa por susurro).
+-- Fila 1v1: los que buscan entran a un canal oculto y avisan "Q" cada 8 s ahí, a su grupo, a su
+-- hermandad y a los que estén cerca (YELL). Para un amigo: /asedio retar Nombre (le llega por susurro).
 -- Cuando dos se ven, el de nombre menor (orden alfabético) invita: I → Y → G.
 -- Así nunca se invitan los dos a la vez, y si alguien ya está con otro responde N.
 -- Partida: A ataque, K caída, B foto del tablero, F final, X abandono.
@@ -30,12 +29,21 @@ function N.Init()
 	C.On("CHAT_MSG_ADDON", N.OnMessage)
 end
 
+local function hideChannel()
+	for i = 1, (NUM_CHAT_WINDOWS or 1) do
+		local f = _G["ChatFrame" .. i]
+		if f and ChatFrame_RemoveChannel then ChatFrame_RemoveChannel(f, C.CHANNEL) end
+	end
+end
+
 local function announce()
 	if N.pending and GetTime() - N.pending.since > N.PENDING_FOR then
 		N.pending, N.state = nil, "searching"
 	end
 	if N.state ~= "searching" then return end
 	local msg = ("Q %d %d"):format(ns.db.rating, C.VERSION)
+	local id = GetChannelName(C.CHANNEL)
+	if id and id > 0 then sendTo(msg, "CHANNEL", id) end
 	if IsInGroup and IsInGroup() then sendTo(msg, groupKind()) end
 	if IsInGuild and IsInGuild() then sendTo(msg, "GUILD") end
 	sendTo(msg, "YELL")
@@ -50,13 +58,17 @@ function N.Search()
 	if N.state ~= "idle" then return end
 	N.state = "searching"
 	N.since = GetTime()
+	JoinTemporaryChannel(C.CHANNEL)
+	hideChannel()
 	N.ticker = C_Timer.NewTicker(N.EVERY, announce)
 	announce()
+	C_Timer.After(1.5, function() hideChannel(); announce() end)
 	if ns.UI then ns.UI.OnSearch(true) end
 end
 
 function N.Cancel()
 	if N.ticker then N.ticker:Cancel(); N.ticker = nil end
+	if N.state ~= "idle" then LeaveChannelByName(C.CHANNEL) end
 	N.state, N.pending, N.rival = "idle", nil, nil
 	if ns.UI then ns.UI.OnSearch(false) end
 end
@@ -71,8 +83,9 @@ end
 function N.Challenge(name)
 	if (not name or name == "") and UnitExists and UnitExists("target") and UnitIsPlayer("target") then
 		local n, realm = UnitName("target")
-		name = realm and realm ~= "" and (n .. "-" .. realm) or n
+		name = realm and realm ~= "" and (n .. " " .. realm) or n
 	end
+	name = name and name:gsub("_", " ")
 	if not name or name == "" then C.Say("escribe /asedio retar Nombre, o selecciona a tu amigo."); return end
 	if N.state == "idle" then N.Search() end
 	if N.state ~= "searching" then return end
@@ -105,8 +118,8 @@ function N.GroupInvite()
 		if not grp or grp.leader ~= C.Me() or grp.seed ~= seed then return end
 		N.group = nil
 		if #grp.joined == 0 then C.Say("nadie se unió."); return end
-		local names = { C.Me() }
-		for _, n in ipairs(grp.joined) do names[#names + 1] = n end
+		local names = { C.Enc(C.Me()) }
+		for _, n in ipairs(grp.joined) do names[#names + 1] = C.Enc(n) end
 		sendTo("P " .. seed .. " " .. table.concat(names, ","), groupKind())
 		local rivals = {}
 		for _, n in ipairs(grp.joined) do rivals[#rivals + 1] = { name = n } end
@@ -189,6 +202,7 @@ function N.OnMessage(prefix, text, kind, sender)
 		N.invite = nil
 		local rivals, inList = {}, false
 		for n in (w[3] or ""):gmatch("[^,]+") do
+			n = C.Dec(n)
 			if n == me then inList = true else rivals[#rivals + 1] = { name = n } end
 		end
 		if not inList then return end

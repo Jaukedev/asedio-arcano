@@ -2,11 +2,12 @@
 -- que vengan). Este archivo va copiado igual en cada juego; si hay varias copias, la de versión
 -- más alta reemplaza las funciones y todas comparten el mismo botón y la misma lista.
 --
---   SalaDeJuegos.Register({ id, name, icon, desc, open = fn, status = fn, store = fn })
+--   SalaDeJuegos.Register({ id, name, icon, desc, open = fn, status = fn, store = fn, addon, url })
+--   addon: carpeta del addon (para leer su versión del TOC); url: dónde bajar la nueva.
 --   status() → texto corto o nil (p. ej. "2:31 · KO 3"); store() → tabla guardada del juego,
 --   donde la sala anota la posición del botón (en todas las que haya, para no perderla).
 
-local VERSION = 1
+local VERSION = 2
 local S = _G.SalaDeJuegos
 if S and S.version >= VERSION then return end
 S = S or { games = {} }
@@ -132,7 +133,9 @@ function S.Open()
 		r.icon:SetTexture(g.icon or ICON)
 		r.name:SetText(g.name)
 		local st = g.status and g.status()
-		r.desc:SetText(st and st ~= "" and ("|cff7fff7f" .. st .. "|r") or (g.desc or ""))
+		local new = S.newer[g.id]
+		r.desc:SetText(new and ("|cffff9933Hay versión nueva: " .. new .. "|r")
+			or st and st ~= "" and ("|cff7fff7f" .. st .. "|r") or (g.desc or ""))
 		r:Show()
 	end
 	for i = #S.games + 1, #S.rows do S.rows[i]:Hide() end
@@ -157,8 +160,90 @@ function S.Refresh()
 	b:Show()
 end
 
+-- Aviso de versión nueva ---------------------------------------------------------------------
+-- Los addons no pueden actualizarse solos: cada juego cuenta su versión a la hermandad y al grupo
+-- (al entrar y al armar grupo). Si alguien trae una más nueva, se avisa una vez en el chat y en el
+-- menú; si alguien viene atrasado, se le responde por susurro (una vez cada 10 min).
+S.PREFIX = "SalaJuegos"
+S.newer = S.newer or {}
+S.replied = S.replied or {}
+
+function S.Version(g)
+	if g.version then return g.version end
+	local get = C_AddOns and C_AddOns.GetAddOnMetadata or GetAddOnMetadata
+	return g.addon and get and get(g.addon, "Version") or nil
+end
+
+-- ¿a es más nueva que b? ("1.2.10" > "1.2.9")
+function S.Newer(a, b)
+	local x, y = {}, {}
+	for n in tostring(a):gmatch("%d+") do x[#x + 1] = tonumber(n) end
+	for n in tostring(b):gmatch("%d+") do y[#y + 1] = tonumber(n) end
+	for i = 1, math.max(#x, #y) do
+		if (x[i] or 0) ~= (y[i] or 0) then return (x[i] or 0) > (y[i] or 0) end
+	end
+	return false
+end
+
+local function send(msg, kind, target)
+	if C_ChatInfo and C_ChatInfo.SendAddonMessage then C_ChatInfo.SendAddonMessage(S.PREFIX, msg, kind, target) end
+end
+
+function S.Announce(kind, target)
+	local parts = {}
+	for _, g in ipairs(S.games) do
+		local v = S.Version(g)
+		if v then parts[#parts + 1] = g.id .. "=" .. v end
+	end
+	if #parts == 0 then return end
+	local msg = "V " .. table.concat(parts, " ")
+	if kind then return send(msg, kind, target) end
+	if IsInGuild and IsInGuild() then send(msg, "GUILD") end
+	if IsInGroup and IsInGroup() then send(msg, IsInRaid and IsInRaid() and "RAID" or "PARTY") end
+end
+
+function S.OnVersion(text, sender)
+	if type(text) ~= "string" or text:sub(1, 2) ~= "V " then return end
+	local behind = false
+	for id, v in text:gmatch("(%w+)=([%d%.]+)") do
+		for _, g in ipairs(S.games) do
+			local mine = g.id == id and S.Version(g)
+			if mine and S.Newer(v, mine) and not (S.newer[id] and not S.Newer(v, S.newer[id])) then
+				S.newer[id] = v
+				if DEFAULT_CHAT_FRAME then
+					DEFAULT_CHAT_FRAME:AddMessage(("|cffffd100Sala de Juegos:|r hay una versión nueva de %s (%s; tienes %s). Bájala%s y reinicia el juego.")
+						:format(g.name, v, mine, g.url and (" de " .. g.url) or ""))
+				end
+			elseif mine and S.Newer(mine, v) then
+				behind = true
+			end
+		end
+	end
+	if behind and sender then
+		local t = GetTime and GetTime() or 0
+		if not S.replied[sender] or t - S.replied[sender] > 600 then
+			S.replied[sender] = t
+			S.Announce("WHISPER", sender)
+		end
+	end
+end
+
 if not S.ticker and C_Timer then S.ticker = C_Timer.NewTicker(1, function() S.Refresh() end) end
 -- la posición guardada llega con los datos de los juegos (después de cargar)
 local ev = CreateFrame("Frame")
 ev:RegisterEvent("PLAYER_LOGIN")
-ev:SetScript("OnEvent", function() S.Place(); S.Refresh() end)
+ev:RegisterEvent("CHAT_MSG_ADDON")
+ev:RegisterEvent("GROUP_ROSTER_UPDATE")
+if C_ChatInfo and C_ChatInfo.RegisterAddonMessagePrefix then C_ChatInfo.RegisterAddonMessagePrefix(S.PREFIX) end
+local lastGroup = -999
+ev:SetScript("OnEvent", function(_, event, prefix, text, _, sender)
+	if event == "CHAT_MSG_ADDON" then
+		if prefix == S.PREFIX then S.OnVersion(text, sender) end
+	elseif event == "GROUP_ROSTER_UPDATE" then
+		local t = GetTime and GetTime() or 0
+		if t - lastGroup > 60 then lastGroup = t; S.Announce() end
+	else
+		S.Place(); S.Refresh()
+		if C_Timer then C_Timer.After(10, function() S.Announce() end) end
+	end
+end)

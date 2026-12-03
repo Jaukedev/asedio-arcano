@@ -355,3 +355,27 @@ STUB_GROUP, STUB_SURNAME = false, nil
 SlashCmdList.ASEDIOARCANO("retar Zoe Paz")
 check("reto con apellido", lastSent()[4], "Zoe Paz")
 Net.Cancel()
+
+-- aviso de versión nueva (Sala de Juegos)
+C_AddOns = { GetAddOnMetadata = function(addon, field) return addon == "AsedioArcano" and field == "Version" and "1.2.2" or nil end }
+local S = SalaDeJuegos
+check("versiones: 1.2.10 es más nueva que 1.2.9", S.Newer("1.2.10", "1.2.9"), true)
+check("versiones: igual no es más nueva", S.Newer("1.2.2", "1.2.2"), false)
+SAID = nil
+S.OnVersion("V asedio=1.3.0 otro=5.0", "Ana Sol")
+check("aviso en el chat", SAID ~= nil and SAID:match("versión nueva de Asedio Arcano %(1%.3%.0; tienes 1%.2%.2%)") ~= nil, true)
+check("y en el menú", S.newer.asedio, "1.3.0")
+SAID = nil
+S.OnVersion("V asedio=1.3.0", "Beto Paz")
+check("no repite el aviso", SAID, nil)
+SENT = {}
+S.OnVersion("V asedio=1.0.1", "Caro Luz")
+check("al atrasado se le responde por susurro", SENT[1] and SENT[1][1] .. " " .. SENT[1][2] .. " " .. SENT[1][3] .. " " .. SENT[1][4], "SalaJuegos V asedio=1.2.2 WHISPER Caro Luz")
+SENT = {}
+S.OnVersion("V asedio=1.0.1", "Caro Luz")
+check("una sola vez", #SENT, 0)
+STUB_GROUP = true
+S.Announce()
+check("cuenta su versión al grupo", lastSent()[2] .. " " .. lastSent()[3], "V asedio=1.2.2 PARTY")
+STUB_GROUP = false
+S.Open()

@@ -87,6 +87,7 @@ func main() {
 	for _, f := range tocFiles(filepath.Join(addon, "AsedioArcano.toc")) {
 		fn, err := L.LoadFile(filepath.Join(addon, f))
 		must(err)
+		checkLimits(f, fn.Proto)
 		L.Push(fn)
 		L.Push(lua.LString("AsedioArcano"))
 		L.Push(L.GetGlobal("ns"))
@@ -116,5 +117,26 @@ func must(err error) {
 	if err != nil {
 		fmt.Println("FALLA:", err)
 		os.Exit(1)
+	}
+}
+// El Lua de WoW (5.1) no deja más de 60 variables de afuera (upvalues) por función; gopher-lua sí.
+func checkLimits(file string, p *lua.FunctionProto) {
+	if p.NumUpvalues > 60 {
+		fmt.Printf("FALLA: %s: la función de la línea %d usa %d upvalues (WoW deja 60)\n", file, p.LineDefined, p.NumUpvalues)
+		os.Exit(1)
+	}
+	// y no más de 200 variables locales vivas a la vez (contamos las que llegan al final: el peor caso del archivo)
+	live := 0
+	for _, l := range p.DbgLocals {
+		if l.EndPc >= len(p.Code)-1 {
+			live++
+		}
+	}
+	if live > 180 {
+		fmt.Printf("FALLA: %s: la función de la línea %d tiene %d locales (WoW deja 200; margen 180)\n", file, p.LineDefined, live)
+		os.Exit(1)
+	}
+	for _, c := range p.FunctionPrototypes {
+		checkLimits(file, c)
 	}
 }

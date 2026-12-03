@@ -645,7 +645,8 @@ C_Timer.NewTicker(0.5, function() if ns.db then UI.UpdateMini() end end)
 -- En la Sala de Juegos, con su estado (partida en curso o buscando rival)
 if _G.SalaDeJuegos then
 	SalaDeJuegos.Register({
-		id = "asedio", name = "Asedio Arcano", icon = "Interface\Icons\Spell_Nature_StarFall",
+		id = "asedio", name = "Asedio Arcano", icon = "Interface\\Icons\\Spell_Nature_StarFall",
+		addon = "AsedioArcano", url = "github.com/Jaukedev/asedio-arcano/releases",
 		desc = "Duelo de runas: 1v1, contra el bot, récord o en grupo",
 		open = function() UI.Toggle() end,
 		store = function() return ns.db end,

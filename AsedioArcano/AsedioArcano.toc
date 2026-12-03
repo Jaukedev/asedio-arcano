@@ -2,7 +2,7 @@
 ## Title: |cffb48cffAsedio Arcano|r
 ## Notes: Duelo de runas para los viajes en grifo o murciélago. 1v1 en fila, contra el bot o en grupo. /asedio
 ## Author: Deme
-## Version: 1.2.1
+## Version: 1.3.0
 ## SavedVariables: AsedioArcanoDB
 
 SalaDeJuegos.lua

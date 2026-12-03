@@ -204,6 +204,8 @@ check("título", select(2, R.Title(1260)), "Mago")
 STUB_NAME, SENT = "Deme", {}
 Net.Search()
 check("buscando", Net.state, "searching")
+check("avisa a los de cerca (en Classic no hay canal propio)", SENT[1] and SENT[1][2] .. " " .. SENT[1][3], "Q 1000 1 YELL")
+SENT = {}
 Fire("CHAT_MSG_ADDON", "AsedioA", "Q 1100 1", "CHANNEL", "Zed-Forever")
 check("invita", lastSent()[2]:match("^I %d+ 1000$") ~= nil and lastSent()[3] == "WHISPER" and lastSent()[4] == "Zed", true)
 local seed = tonumber(lastSent()[2]:match("^I (%d+)"))
@@ -248,6 +250,7 @@ check("sube elo", ns.db.rating > 1000, true)
 -- el invitado: Zed recibe la invitación de Deme
 STUB_NAME, SENT = "Zed", {}
 Net.Search()
+SENT = {}
 Fire("CHAT_MSG_ADDON", "AsedioA", "Q 1000 1", "CHANNEL", "Deme")
 check("Zed no invita a Deme", #SENT, 0)
 Fire("CHAT_MSG_ADDON", "AsedioA", "I 555 1000", "WHISPER", "Deme-Forever")
@@ -263,6 +266,23 @@ run(0.1)
 check("termina con el final del rival", M.cur.finished, true)
 Fire("CHAT_MSG_ADDON", "AsedioA", "K Zed", "WHISPER", "Deme")
 check("mensajes viejos no cambian nada", M.cur.kos, 0)
+
+-- retar a un amigo por su nombre: le llega por susurro
+M.Leave()
+Net.Cancel()
+STUB_NAME, SENT, SAID, STUB_GROUP = "Deme", {}, nil, true
+SlashCmdList.ASEDIOARCANO("retar Zoe")
+check("reto: entra a la fila", Net.state, "searching")
+check("reto: susurro a Zoe", lastSent()[2] .. " " .. lastSent()[3] .. " " .. lastSent()[4], "Q " .. ns.db.rating .. " 1 WHISPER Zoe")
+local kinds = {}
+for _, s in ipairs(SENT) do kinds[s[3]] = true end
+check("la fila avisa al grupo, a los de cerca y al retado", kinds.PARTY and kinds.YELL and kinds.WHISPER, true)
+STUB_GROUP = false
+Net.Cancel()
+-- a Zoe le llega el reto sin estar buscando: se le avisa cómo responder
+STUB_NAME = "Zoe"
+Fire("CHAT_MSG_ADDON", "AsedioA", "Q 1000 1", "WHISPER", "Deme")
+check("aviso del reto", SAID ~= nil and SAID:match("Deme te reta") ~= nil, true)
 
 -- grupo
 STUB_NAME, STUB_GROUP, SENT, TIMERS = "Deme", true, {}, {}

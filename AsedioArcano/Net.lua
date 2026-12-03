@@ -1,6 +1,8 @@
 -- En línea, solo con mensajes de addon (nada de servidores externos).
 --
--- Fila 1v1: todos los que buscan entran a un canal oculto y avisan "Q" cada 8 s.
+-- Fila 1v1: los que buscan avisan "Q" cada 8 s a su grupo, a su hermandad y a los que estén cerca
+-- (YELL). En Classic no se puede usar un canal propio: Blizzard bloquea los mensajes de addon por
+-- CHANNEL desde 1.13.3. Para un amigo lejos: /asedio retar Nombre (le avisa por susurro).
 -- Cuando dos se ven, el de nombre menor (orden alfabético) invita: I → Y → G.
 -- Así nunca se invitan los dos a la vez, y si alguien ya está con otro responde N.
 -- Partida: A ataque, K caída, B foto del tablero, F final, X abandono.
@@ -28,22 +30,16 @@ function N.Init()
 	C.On("CHAT_MSG_ADDON", N.OnMessage)
 end
 
-local function hideChannel()
-	for i = 1, (NUM_CHAT_WINDOWS or 1) do
-		local f = _G["ChatFrame" .. i]
-		if f and ChatFrame_RemoveChannel then ChatFrame_RemoveChannel(f, C.CHANNEL) end
-	end
-end
-
 local function announce()
 	if N.pending and GetTime() - N.pending.since > N.PENDING_FOR then
 		N.pending, N.state = nil, "searching"
 	end
 	if N.state ~= "searching" then return end
 	local msg = ("Q %d %d"):format(ns.db.rating, C.VERSION)
-	local id = GetChannelName(C.CHANNEL)
-	if id and id > 0 then sendTo(msg, "CHANNEL", id) end
+	if IsInGroup and IsInGroup() then sendTo(msg, groupKind()) end
 	if IsInGuild and IsInGuild() then sendTo(msg, "GUILD") end
+	sendTo(msg, "YELL")
+	if N.rival then sendTo(msg, "WHISPER", N.rival) end
 end
 
 function N.Search()
@@ -54,17 +50,14 @@ function N.Search()
 	if N.state ~= "idle" then return end
 	N.state = "searching"
 	N.since = GetTime()
-	JoinTemporaryChannel(C.CHANNEL)
-	hideChannel()
 	N.ticker = C_Timer.NewTicker(N.EVERY, announce)
-	C_Timer.After(1.5, function() hideChannel(); announce() end)
+	announce()
 	if ns.UI then ns.UI.OnSearch(true) end
 end
 
 function N.Cancel()
 	if N.ticker then N.ticker:Cancel(); N.ticker = nil end
-	if N.state ~= "idle" then LeaveChannelByName(C.CHANNEL) end
-	N.state, N.pending = "idle", nil
+	N.state, N.pending, N.rival = "idle", nil, nil
 	if ns.UI then ns.UI.OnSearch(false) end
 end
 
@@ -72,6 +65,20 @@ local function startWith(name, seed, rating)
 	N.Cancel()
 	if ns.Match.cur and not ns.Match.cur.finished then ns.Match.Leave() end -- dejar el bot o el récord
 	ns.Match.StartNet(seed, { { name = name, rating = rating } }, "WHISPER")
+end
+
+-- Retar a alguien por su nombre (o a tu objetivo): entra a la fila y le avisa por susurro
+function N.Challenge(name)
+	if (not name or name == "") and UnitExists and UnitExists("target") and UnitIsPlayer("target") then
+		local n, realm = UnitName("target")
+		name = realm and realm ~= "" and (n .. "-" .. realm) or n
+	end
+	if not name or name == "" then C.Say("escribe /asedio retar Nombre, o selecciona a tu amigo."); return end
+	if N.state == "idle" then N.Search() end
+	if N.state ~= "searching" then return end
+	N.rival = name
+	sendTo(("Q %d %d"):format(ns.db.rating, C.VERSION), "WHISPER", name)
+	C.Say("retaste a " .. name .. ". Tiene que buscar partida o retarte también.")
 end
 
 -- Envío durante la partida
@@ -131,7 +138,12 @@ function N.OnMessage(prefix, text, kind, sender)
 	local cmd = w[1]
 
 	if cmd == "Q" then
-		if N.state ~= "searching" or tonumber(w[3]) ~= C.VERSION then return end
+		if tonumber(w[3]) ~= C.VERSION then return end
+		if N.state == "idle" and kind == "WHISPER" then
+			C.Say(sender .. " te reta a un asedio: escribe /asedio retar " .. sender)
+			return
+		end
+		if N.state ~= "searching" then return end
 		if me < sender then
 			local seed = math.random(1, 2147483000)
 			N.state = "pending"

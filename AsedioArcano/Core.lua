@@ -6,7 +6,6 @@ local C = {}
 ns.Core = C
 
 C.PREFIX = "AsedioA"
-C.CHANNEL = "AsedioArcanoFila"
 C.VERSION = 1
 
 local DEFAULTS = {
@@ -17,7 +16,11 @@ local DEFAULTS = {
 
 function C.Me() return (UnitName("player")) end
 -- "Nombre-Reino" → "Nombre"
-function C.Short(name) return name and name:match("^[^%-]+") or name end
+-- Sin el reino si es el tuyo; con el reino si es otro (para poder susurrarle)
+function C.Short(name)
+	if name and Ambiguate then return Ambiguate(name, "none") end
+	return name and name:match("^[^%-]+") or name
+end
 
 local handlers = {}
 function C.On(event, f)
@@ -48,11 +51,13 @@ end
 
 SLASH_ASEDIOARCANO1 = "/asedio"
 SlashCmdList.ASEDIOARCANO = function(arg)
+	local raw = arg or ""
 	arg = (arg or ""):lower():gsub("^%s+", ""):gsub("%s+$", "")
 	if arg == "fila" or arg == "1v1" then ns.Net.Search()
 	elseif arg == "bot" then ns.Match.StartBot(ns.db.botLevel)
 	elseif arg == "solo" or arg == "record" then ns.Match.StartSolo()
 	elseif arg == "grupo" then ns.Net.GroupInvite()
+	elseif arg:match("^retar") then ns.Net.Challenge(raw:match("[Rr]etar%s+(%S+)"))
 	elseif arg == "salir" then ns.Match.Leave()
 	elseif arg == "sugerir" then
 		ns.db.suggest = not ns.db.suggest

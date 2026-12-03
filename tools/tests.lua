@@ -297,3 +297,7 @@ UI.toast:Hide()
 UI.frame:Hide(); STUB_TAXI = false; Fl.Check()
 STUB_TAXI = true; Fl.Check()
 check("en vuelo el botón crece", UI.mini.wide, true)
+-- Sala de Juegos: el Asedio está en el menú compartido y se abre desde ahí
+check("asedio en la sala de juegos", SalaDeJuegos.games[1].id, "asedio")
+SalaDeJuegos.Open()
+check("menú con el asedio", SalaDeJuegos.rows[1].name:GetText(), "Asedio Arcano")

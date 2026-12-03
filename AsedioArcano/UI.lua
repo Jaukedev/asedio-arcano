@@ -484,6 +484,8 @@ function UI.UpdateMini()
 	local m = ns.Match.cur
 	local active = m and not m.finished
 	local wide = (UnitOnTaxi and UnitOnTaxi("player") and ns.db.suggest) and true or false
+	-- en tierra el Asedio vive en la Sala de Juegos (un solo botón para todos los juegos)
+	if not wide and _G.SalaDeJuegos then mini:Hide(); mini.wide = nil; return end
 	if mini.wide ~= wide or not mini:IsShown() then place(wide) end
 	local status = active and (InCombatLockdown() and "en combate" or m.paused and "en pausa" or fmtTime(m.g:Left()))
 	local searching = ns.Net.state ~= "idle"
@@ -639,3 +641,18 @@ end)
 C.On("PLAYER_REGEN_ENABLED", function() UI.UpdateMini() end)
 
 C_Timer.NewTicker(0.5, function() if ns.db then UI.UpdateMini() end end)
+
+-- En la Sala de Juegos, con su estado (partida en curso o buscando rival)
+if _G.SalaDeJuegos then
+	SalaDeJuegos.Register({
+		id = "asedio", name = "Asedio Arcano", icon = "Interface\Icons\Spell_Nature_StarFall",
+		desc = "Duelo de runas: 1v1, contra el bot, récord o en grupo",
+		open = function() UI.Toggle() end,
+		store = function() return ns.db end,
+		status = function()
+			local m = ns.Match and ns.Match.cur
+			if m and not m.finished then return "Asedio en curso" end
+			if ns.Net and ns.Net.state ~= "idle" then return "buscando rival…" end
+		end,
+	})
+end

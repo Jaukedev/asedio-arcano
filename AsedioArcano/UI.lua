@@ -24,11 +24,12 @@ local COLORS = {
 	G = { 0.38, 0.33, 0.28 }, -- escombros
 }
 local EMPTY = { 0.035, 0.03, 0.05 }
--- Cada runa es el ícono de su escuela de magia (los escombros, un cráneo gris)
+-- Cada runa es un ícono de su escuela de magia, de los que son textura de punta a punta
+-- (llamas, hielo, estrellas) y no una figura sobre un fondo; los escombros, tierra gris.
 local ICONS = {
-	I = "Spell_Holy_HolyBolt", O = "Spell_Nature_StoneClawTotem", T = "Spell_Nature_CorrosiveBreath",
-	S = "Spell_Nature_StarFall", Z = "Spell_Frost_FrostBolt02", J = "Spell_Fire_FlameBolt",
-	L = "Spell_Shadow_LifeDrain02", G = "INV_Misc_Bone_ElfSkull_01",
+	I = "Spell_Holy_SearingLight", O = "Ability_GolemThunderClap", T = "Spell_Nature_CorrosiveBreath",
+	S = "Spell_Nature_StarFall", Z = "Spell_Frost_FrostArmor02", J = "Spell_Fire_Immolation",
+	L = "Spell_Shadow_AntiShadow", G = "Spell_Nature_EarthShock",
 }
 
 local KEYS = {
@@ -117,8 +118,8 @@ local function paint(t, k, a)
 	local c = COLORS[k] or COLORS.G
 	t.col:SetColorTexture(c[1] * 0.8, c[2] * 0.8, c[3] * 0.8, a < 1 and 0.3 or 1)
 	if t.small then t:SetAlpha(0); return end
-	t:SetTexture("Interface\Icons\\" .. (ICONS[k] or ICONS.G))
-	t:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+	t:SetTexture("Interface\\Icons\\" .. (ICONS[k] or ICONS.G))
+	t:SetTexCoord(0.2, 0.8, 0.2, 0.8) -- solo el centro: llena el cuadro, sin marco ni figura
 	t:SetDesaturated(k == "G")
 	t:SetAlpha(a < 1 and 0.25 or 0.95)
 end

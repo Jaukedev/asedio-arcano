@@ -9,7 +9,7 @@
 ## Notes-ptBR: Duelo de runas para as viagens de grifo ou morcego. Fila 1v1, contra o bot ou em grupo. /asedio
 ## IconTexture: Interface/AddOns/AsedioArcano/Media/Icon
 ## Author: Deme
-## Version: 1.6.0
+## Version: 1.6.1
 ## SavedVariables: AsedioArcanoDB
 
 SalaDeJuegos.lua

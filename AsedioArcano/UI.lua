@@ -245,7 +245,7 @@ end
 
 UI.helpText = text(menu, "GameFontDisableSmall", 0, -370, "TOP")
 UI.helpText:SetWidth(380)
-UI.helpText:SetText(L["← → mover · ↓ bajar · ↑/X girar · Z girar al revés · Espacio soltar · C guardar · Esc esconder"] .. "\n" ..
+UI.helpText:SetText(L["Flechas: izq. y der. mover · abajo bajar · arriba o X girar · Z al revés · Espacio soltar · C guardar · Esc esconder"] .. "\n" ..
 	L["Limpia líneas para mandar escombros. Gana quien haga más KO en 2 minutos."])
 
 -- El botón del Asedio: al lado del orbe (o donde lo arrastres). En vuelo crece bajo el

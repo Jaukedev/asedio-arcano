@@ -87,7 +87,7 @@ local T = {
 	["¡Asedio!"] = { "Siege!", "Cerco!" },
 	["¡nuevo récord!"] = { "new high score!", "novo recorde!" },
 	["últimos envíos: "] = { "last sends: ", "últimos envios: " },
-	["← → mover · ↓ bajar · ↑/X girar · Z girar al revés · Espacio soltar · C guardar · Esc esconder"] = { "← → move · ↓ down · ↑/X rotate · Z rotate back · Space drop · C hold · Esc hide", "← → mover · ↓ descer · ↑/X girar · Z girar ao contrário · Espaço soltar · C guardar · Esc esconder" },
+	["Flechas: izq. y der. mover · abajo bajar · arriba o X girar · Z al revés · Espacio soltar · C guardar · Esc esconder"] = { "Arrows: left/right move · down soft drop · up or X rotate · Z rotate back · Space drop · C hold · Esc hide", "Setas: esq./dir. mover · baixo descer · cima ou X girar · Z ao contrário · Espaço soltar · C guardar · Esc esconder" },
 	-- niveles del bot y rangos
 	["Aprendiz"] = { "Apprentice", "Aprendiz" },
 	["Mago"] = { "Mage", "Mago" },

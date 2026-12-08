@@ -16,7 +16,7 @@ R.TITLES = {
 function R.Title(rating)
 	local t = R.TITLES[1]
 	for _, row in ipairs(R.TITLES) do if rating >= row[1] then t = row end end
-	return "|c" .. t[3] .. t[2] .. "|r", t[2]
+	return "|c" .. t[3] .. ns.L[t[2]] .. "|r", t[2]
 end
 
 -- Elo: resultado 1 gana, 0.5 empata, 0 pierde. Devuelve el cambio.

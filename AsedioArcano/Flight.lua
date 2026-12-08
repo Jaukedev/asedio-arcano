@@ -23,14 +23,14 @@ function Fl.Check()
 		if not active and ns.db.suggest and PlaySound and SOUNDKIT and SOUNDKIT.TELL_MESSAGE then PlaySound(SOUNDKIT.TELL_MESSAGE) end
 	elseif active then
 		Fl.landedDuring = true
-		ns.UI.Toast("Llegaste a tu destino. Termina la partida tranquilo: no se corta.", nil, 6)
+		ns.UI.Toast(ns.L["Llegaste a tu destino. Termina la partida tranquilo: no se corta."], nil, 6)
 	end
 end
 
 -- Al terminar una partida que siguió después de aterrizar
 function Fl.MatchEnded()
 	if Fl.landedDuring and not Fl.flying then
-		C.Say("partida terminada. Ya estabas en tierra; buen viaje.")
+		C.Say(ns.L["partida terminada. Ya estabas en tierra; buen viaje."])
 	end
 	Fl.landedDuring = false
 end

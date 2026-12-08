@@ -1,0 +1,101 @@
+-- Idiomas: el texto en español es la clave; aquí van el inglés y el portugués de Brasil.
+-- Español (esES, esMX) usa la clave tal cual; portugués (ptBR, ptPT) usa pt; todo lo demás, inglés.
+-- Si falta una traducción se ve el español: tools/tests.lua revisa que no falte ninguna.
+
+local _, ns = ...
+ns = ns or {}
+local loc = GetLocale and GetLocale() or "esMX"
+local lang = (loc == "esES" or loc == "esMX") and "es" or loc:sub(1, 2) == "pt" and "pt" or "en"
+ns.LANG = lang
+
+local T = {
+	[" (el rival se fue)"] = { " (your rival left)", " (o rival saiu)" },
+	[" (se fue)"] = { " (left)", " (saiu)" },
+	[" (último: %s)"] = { " (last: %s)", " (último: %s)" },
+	["%s se fue"] = { "%s left", "%s saiu" },
+	["%s se unió al asedio."] = { "%s joined the siege.", "%s entrou no cerco." },
+	["%s te invita a un asedio en grupo."] = { "%s invites you to a group siege.", "%s te convida para um cerco em grupo." },
+	["%s te reta a un asedio: escribe /asedio retar %s"] = { "%s challenges you to a siege: type /asedio challenge %s", "%s te desafia para um cerco: digite /asedio desafiar %s" },
+	["%s · KO %d, caíste %d"] = { "%s · KO %d, fell %d", "%s · KO %d, caiu %d" },
+	["1v1 en fila"] = { "1v1 queue", "Fila 1v1" },
+	["Abandonar (pierdes)"] = { "Leave (you lose)", "Sair (você perde)" },
+	["Abandonar"] = { "Leave", "Sair" },
+	["Arrástralo para moverlo"] = { "Drag to move it", "Arraste para mover" },
+	["Asedio Arcano"] = { "Arcane Siege", "Cerco Arcano" },
+	["Asedio en curso"] = { "Siege in progress", "Cerco em andamento" },
+	["Asedio en grupo"] = { "Group siege", "Cerco em grupo" },
+	["Buscando rival… ¿Un amigo? /asedio retar Nombre Apellido"] = { "Looking for a rival… A friend? /asedio challenge Name Surname", "Procurando rival… Um amigo? /asedio desafiar Nome Sobrenome" },
+	["Cancelar búsqueda"] = { "Cancel search", "Cancelar busca" },
+	["Caíste"] = { "You fell", "Você caiu" },
+	["Cerrar"] = { "Close", "Fechar" },
+	["Clic: abrir el juego"] = { "Click: open the game", "Clique: abrir o jogo" },
+	["Contra el bot"] = { "Against the bot", "Contra o bot" },
+	["Derrota"] = { "Defeat", "Derrota" },
+	["Doble"] = { "Double", "Dupla" },
+	["Duelo de runas: 1v1, contra el bot, récord o en grupo"] = { "Rune duel: 1v1, vs the bot, high score or group", "Duelo de runas: 1v1, contra o bot, recorde ou em grupo" },
+	["Empate"] = { "Draw", "Empate" },
+	["Giro arcano doble"] = { "Double arcane spin", "Giro arcano duplo" },
+	["Giro arcano"] = { "Arcane spin", "Giro arcano" },
+	["Jugar Asedio Arcano"] = { "Play Arcane Siege", "Jogar Cerco Arcano" },
+	["KO a %s"] = { "KO on %s", "KO em %s" },
+	["Limpia líneas para mandar escombros. Gana quien haga más KO en 2 minutos."] = { "Clear lines to send rubble. Most KOs in 2 minutes wins.", "Limpe linhas para mandar escombros. Vence quem fizer mais KOs em 2 minutos." },
+	["Llegaste a tu destino. Termina la partida tranquilo: no se corta."] = { "You've arrived. Finish the match calmly: it won't be cut.", "Você chegou ao destino. Termine a partida com calma: ela não é cortada." },
+	["Líneas %d · Enviados %d · Puntos %d"] = { "Lines %d · Sent %d · Points %d", "Linhas %d · Enviados %d · Pontos %d" },
+	["Menú"] = { "Menu", "Menu" },
+	["Nivel del bot: "] = { "Bot level: ", "Nível do bot: " },
+	["No"] = { "No", "Não" },
+	["Pausa"] = { "Paused", "Pausa" },
+	["Puntos %d"] = { "Points %d", "Pontos %d" },
+	["Rango %s (%d) · %dV %dD %dE · Récord %d"] = { "Rank %s (%d) · %dW %dL %dD · Best %d", "Posto %s (%d) · %dV %dD %dE · Recorde %d" },
+	["Récord %d"] = { "Best %d", "Recorde %d" },
+	["Récord (2 minutos)"] = { "High score (2 minutes)", "Recorde (2 minutos)" },
+	["Seguir el asedio"] = { "Back to the siege", "Voltar ao cerco" },
+	["Seguir jugando"] = { "Keep playing", "Continuar jogando" },
+	["Terminó: %d puntos"] = { "Finished: %d points", "Fim: %d pontos" },
+	["Triple"] = { "Triple", "Tripla" },
+	["Unirme"] = { "Join", "Entrar" },
+	["Ver"] = { "View", "Ver" },
+	["Victoria"] = { "Victory", "Vitória" },
+	["busca partida (1v1 en fila) y vuelve a escribir /asedio red en unos segundos."] = { "search for a match (1v1 queue) and type /asedio net again in a few seconds.", "procure partida (fila 1v1) e digite /asedio rede de novo em alguns segundos." },
+	["buscando rival…"] = { "looking for a rival…", "procurando rival…" },
+	["buscando…"] = { "searching…", "procurando…" },
+	["canal oculto: %s · tu aviso volvió por el canal: %s"] = { "hidden channel: %s · your call came back through it: %s", "canal oculto: %s · seu aviso voltou pelo canal: %s" },
+	["caíste %d"] = { "fell %d", "caiu %d" },
+	["dejaste la partida contra %s: cuenta como derrota."] = { "you left the match against %s: it counts as a defeat.", "você saiu da partida contra %s: conta como derrota." },
+	["duelo de runas mientras vuelas"] = { "rune duel while you fly", "duelo de runas enquanto voa" },
+	["en combate"] = { "in combat", "em combate" },
+	["en pausa"] = { "paused", "pausado" },
+	["entraste en combate: el tablero se esconde, pero tu rival sigue jugando."] = { "you entered combat: the board hides, but your rival keeps playing.", "você entrou em combate: o tabuleiro se esconde, mas o rival continua jogando." },
+	["escribe /asedio retar Nombre, o selecciona a tu amigo."] = { "type /asedio challenge Name, or target your friend.", "digite /asedio desafiar Nome, ou selecione seu amigo." },
+	["grupo: %s · hermandad: %s · avisos de otros: %d%s"] = { "group: %s · guild: %s · calls from others: %d%s", "grupo: %s · guilda: %s · avisos de outros: %d%s" },
+	["invitaste a tu grupo a un asedio. Empieza en %d segundos."] = { "you invited your group to a siege. It starts in %d seconds.", "você convidou seu grupo para um cerco. Começa em %d segundos." },
+	["nadie se unió."] = { "nobody joined.", "ninguém entrou." },
+	["necesitas estar en grupo."] = { "you need to be in a group.", "você precisa estar em grupo." },
+	["no entraste"] = { "not joined", "não entrou" },
+	["no se pudo enviar un mensaje (%s): %s"] = { "a message could not be sent (%s): %s", "não foi possível enviar uma mensagem (%s): %s" },
+	["no"] = { "no", "não" },
+	["partida terminada. Ya estabas en tierra; buen viaje."] = { "match over. You had already landed; safe travels.", "partida encerrada. Você já estava em terra; boa viagem." },
+	["retaste a %s. Tiene que buscar partida o retarte también."] = { "you challenged %s. They must search for a match or challenge you too.", "você desafiou %s. A pessoa precisa procurar partida ou te desafiar também." },
+	["sugerir partida al volar: "] = { "suggest a match while flying: ", "sugerir partida ao voar: " },
+	["sí"] = { "yes", "sim" },
+	["te uniste. Espera a que empiece."] = { "you joined. Wait for it to start.", "você entrou. Espere começar." },
+	["termina el combate primero."] = { "finish the fight first.", "termine o combate primeiro." },
+	["termina primero la partida en curso."] = { "finish the current match first.", "termine primeiro a partida em andamento." },
+	["tú: %s · estado: %s · versión de la red: %d"] = { "you: %s · state: %s · network version: %d", "você: %s · estado: %s · versão da rede: %d" },
+	["¡Asedio!"] = { "Siege!", "Cerco!" },
+	["¡nuevo récord!"] = { "new high score!", "novo recorde!" },
+	["últimos envíos: "] = { "last sends: ", "últimos envios: " },
+	["← → mover · ↓ bajar · ↑/X girar · Z girar al revés · Espacio soltar · C guardar · Esc esconder"] = { "← → move · ↓ down · ↑/X rotate · Z rotate back · Space drop · C hold · Esc hide", "← → mover · ↓ descer · ↑/X girar · Z girar ao contrário · Espaço soltar · C guardar · Esc esconder" },
+	-- niveles del bot y rangos
+	["Aprendiz"] = { "Apprentice", "Aprendiz" },
+	["Mago"] = { "Mage", "Mago" },
+	["Archimago"] = { "Archmage", "Arquimago" },
+	["Iniciado"] = { "Initiate", "Iniciado" },
+	["Magister"] = { "Magister", "Magíster" },
+}
+ns.LT = T
+
+ns.L = setmetatable({}, { __index = function(_, k)
+	local t = lang ~= "es" and T[k]
+	return t and t[lang == "en" and 1 or 2] or k
+end })

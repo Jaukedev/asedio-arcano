@@ -11,6 +11,7 @@ local E, C = ns.Engine, ns.Core
 local UI = {}
 ns.UI = UI
 
+local L = ns.L
 local CELL, SMALL = 20, 13
 local W, H = E.W, E.H
 local COLORS = {
@@ -69,7 +70,7 @@ F:SetScript("OnDragStop", function(self)
 end)
 F:Hide()
 if UISpecialFrames then table.insert(UISpecialFrames, "AsedioArcanoFrame") end -- Esc la cierra fuera de partida
-if F.TitleText then F.TitleText:SetText("Asedio Arcano") end
+if F.TitleText then F.TitleText:SetText(L["Asedio Arcano"]) end
 
 local function text(parent, font, x, y, anchor)
 	local t = parent:CreateFontString(nil, "OVERLAY", font or "GameFontNormal")
@@ -207,27 +208,27 @@ local function button(label, y, onClick, width)
 	return b
 end
 
-UI.queueBtn = button("1v1 en fila", -110, function()
+UI.queueBtn = button(L["1v1 en fila"], -110, function()
 	if ns.Net.state == "idle" then ns.Net.Search() else ns.Net.Cancel() end
 end)
-UI.botBtn = button("Contra el bot", -146, function() ns.Match.StartBot(ns.db.botLevel) end)
+UI.botBtn = button(L["Contra el bot"], -146, function() ns.Match.StartBot(ns.db.botLevel) end)
 UI.levelBtn = button("", -176, function()
 	ns.db.botLevel = ns.db.botLevel % 3 + 1
 	UI.Refresh()
 end, 160)
-UI.soloBtn = button("Récord (2 minutos)", -212, function() ns.Match.StartSolo() end)
-UI.groupBtn = button("Asedio en grupo", -248, function() ns.Net.GroupInvite() end)
+UI.soloBtn = button(L["Récord (2 minutos)"], -212, function() ns.Match.StartSolo() end)
+UI.groupBtn = button(L["Asedio en grupo"], -248, function() ns.Net.GroupInvite() end)
 -- Durante una partida el menú se abre encima (pausa contra el bot o en récord) y deja cambiar de modo
-UI.resumeBtn = button("Seguir jugando", -288, function() UI.SetMenu(false) end, 150)
+UI.resumeBtn = button(L["Seguir jugando"], -288, function() UI.SetMenu(false) end, 150)
 UI.resumeBtn:ClearAllPoints()
 UI.resumeBtn:SetPoint("TOPRIGHT", menu, "TOP", -4, -288)
-UI.leaveBtn = button("Abandonar", -288, function() UI.SetMenu(false); ns.Match.Leave() end, 150)
+UI.leaveBtn = button(L["Abandonar"], -288, function() UI.SetMenu(false); ns.Match.Leave() end, 150)
 UI.leaveBtn:ClearAllPoints()
 UI.leaveBtn:SetPoint("TOPLEFT", menu, "TOP", 4, -288)
 UI.menuBtn = CreateFrame("Button", nil, F, "UIPanelButtonTemplate")
 UI.menuBtn:SetSize(64, 20)
 UI.menuBtn:SetPoint("BOTTOMRIGHT", -16, 14)
-UI.menuBtn:SetText("Menú")
+UI.menuBtn:SetText(L["Menú"])
 UI.menuBtn:SetScript("OnClick", function() UI.SetMenu(true) end)
 
 function UI.SetMenu(on)
@@ -238,8 +239,8 @@ end
 
 UI.helpText = text(menu, "GameFontDisableSmall", 0, -370, "TOP")
 UI.helpText:SetWidth(380)
-UI.helpText:SetText("← → mover · ↓ bajar · ↑/X girar · Z girar al revés · Espacio soltar · C guardar · Esc esconder\\n" ..
-	"Limpia líneas para mandar escombros. Gana quien haga más KO en 2 minutos.")
+UI.helpText:SetText(L["← → mover · ↓ bajar · ↑/X girar · Z girar al revés · Espacio soltar · C guardar · Esc esconder"] .. "\n" ..
+	L["Limpia líneas para mandar escombros. Gana quien haga más KO en 2 minutos."])
 
 -- El botón del Asedio: al lado del orbe (o donde lo arrastres). En vuelo crece bajo el
 -- temporizador del vuelo para invitarte a jugar; al aterrizar vuelve a su lugar.
@@ -280,9 +281,9 @@ mini:SetHighlightTexture("Interface\\Buttons\\ButtonHilight-Square", "ADD")
 mini:SetScript("OnClick", function() UI.Toggle() end)
 mini:SetScript("OnEnter", function(self)
 	GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
-	GameTooltip:SetText("Asedio Arcano")
-	GameTooltip:AddLine("Clic: abrir el juego", 1, 1, 1)
-	if not self.wide then GameTooltip:AddLine("Arrástralo para moverlo", 0.7, 0.7, 0.7) end
+	GameTooltip:SetText(L["Asedio Arcano"])
+	GameTooltip:AddLine(L["Clic: abrir el juego"], 1, 1, 1)
+	if not self.wide then GameTooltip:AddLine(L["Arrástralo para moverlo"], 0.7, 0.7, 0.7) end
 	GameTooltip:Show()
 end)
 mini:SetScript("OnLeave", function() GameTooltip:Hide() end)
@@ -407,15 +408,15 @@ function UI.Draw()
 	UI.meter:SetShown(g:Pending() > 0)
 
 	UI.timer:SetText(m.countdown > 0 and "" or fmtTime(g:Left()))
-	UI.big:SetText(m.countdown > 0 and tostring(math.ceil(m.countdown)) or (m.paused and "Pausa" or ""))
+	UI.big:SetText(m.countdown > 0 and tostring(math.ceil(m.countdown)) or (m.paused and L["Pausa"] or ""))
 	if m.mode == "solo" then
-		UI.score:SetText(("Puntos %d"):format(g.score))
-		UI.rivalLabel:SetText(("Récord %d"):format(ns.db.best))
+		UI.score:SetText(L["Puntos %d"]:format(g.score))
+		UI.rivalLabel:SetText(L["Récord %d"]:format(ns.db.best))
 	else
 		UI.score:SetText(("|cffb48cffKO %d|r"):format(m.kos))
-		UI.rivalLabel:SetText(("caíste %d"):format(g.kod))
+		UI.rivalLabel:SetText(L["caíste %d"]:format(g.kod))
 	end
-	UI.stats:SetText(("Líneas %d · Enviados %d · Puntos %d"):format(g.lines, g.sent, g.score))
+	UI.stats:SetText(L["Líneas %d · Enviados %d · Puntos %d"]:format(g.lines, g.sent, g.score))
 
 	local n = #m.order
 	setShown(UI.rivalBig, n == 1)
@@ -426,7 +427,7 @@ function UI.Draw()
 	end
 	for i, name in ipairs(m.order) do
 		local r = m.rivals[name]
-		local label = ("%s  KO %d%s"):format(name, r.kos, r.gone and " (se fue)" or "")
+		local label = ("%s  KO %d%s"):format(name, r.kos, r.gone and L[" (se fue)"] or "")
 		if n == 1 then
 			drawRival(UI.rivalBig, r)
 			UI.rivalBigName:SetText(label)
@@ -441,17 +442,17 @@ end
 function UI.Fx(kind, a, b, c)
 	local msg
 	if kind == "lines" then
-		local names = { "", "Doble", "Triple", "¡Asedio!" }
-		if b then msg = "Giro arcano" .. (a > 1 and " doble" or "")
+		local names = { "", L["Doble"], L["Triple"], L["¡Asedio!"] }
+		if b then msg = a > 1 and L["Giro arcano doble"] or L["Giro arcano"]
 		elseif a > 1 then msg = names[a] end
 		if c and c >= 1 then msg = (msg and msg .. " · " or "") .. "Combo " .. c end
 	elseif kind == "ko" then
-		msg = "|cff40ff40KO a " .. tostring(a) .. "|r"
+		msg = "|cff40ff40" .. L["KO a %s"]:format(tostring(a)) .. "|r"
 		if PlaySound and SOUNDKIT and SOUNDKIT.RAID_WARNING then PlaySound(SOUNDKIT.RAID_WARNING) end
 	elseif kind == "fall" then
-		msg = "|cffff4040Caíste|r"
+		msg = "|cffff4040" .. L["Caíste"] .. "|r"
 	elseif kind == "left" then
-		msg = tostring(a) .. " se fue"
+		msg = L["%s se fue"]:format(tostring(a))
 	end
 	if msg then UI.fx:SetText(msg); UI.fxLeft = 1.2 end
 end
@@ -565,15 +566,15 @@ function UI.Refresh()
 	UI.resumeBtn:SetShown(playing)
 	UI.leaveBtn:SetShown(playing)
 	local vsPeople = m and (m.mode == "net" or m.mode == "group")
-	UI.leaveBtn:SetText(vsPeople and "Abandonar (pierdes)" or "Abandonar")
+	UI.leaveBtn:SetText(vsPeople and L["Abandonar (pierdes)"] or L["Abandonar"])
 	UI.Bind(F:IsShown() and playing and not UI.menuOpen)
 	local title = ns.Rank.Title(ns.db.rating)
-	UI.rankText:SetText(("Rango %s (%d) · %dV %dD %dE · Récord %d"):format(title, ns.db.rating,
+	UI.rankText:SetText(L["Rango %s (%d) · %dV %dD %dE · Récord %d"]:format(title, ns.db.rating,
 		ns.db.wins, ns.db.losses, ns.db.draws, ns.db.best))
-	UI.levelBtn:SetText("Nivel del bot: " .. ns.Bot.LEVELS[ns.db.botLevel].name)
+	UI.levelBtn:SetText(L["Nivel del bot: "] .. L[ns.Bot.LEVELS[ns.db.botLevel].name])
 	local searching = ns.Net.state ~= "idle"
-	UI.queueBtn:SetText(searching and "Cancelar búsqueda" or "1v1 en fila")
-	UI.searchText:SetText(searching and "Buscando rival… ¿Un amigo? /asedio retar Nombre Apellido" or "")
+	UI.queueBtn:SetText(searching and L["Cancelar búsqueda"] or L["1v1 en fila"])
+	UI.searchText:SetText(searching and L["Buscando rival… ¿Un amigo? /asedio retar Nombre Apellido"] or "")
 	UI.groupBtn:SetEnabled(IsInGroup and IsInGroup() or false)
 	if not (m and m.finished) then UI.result:SetText("") end
 	UI.UpdateMini()
@@ -588,19 +589,19 @@ function UI.UpdateMini()
 	-- en tierra el Asedio vive en la Sala de Juegos (un solo botón para todos los juegos)
 	if not wide and _G.SalaDeJuegos then mini:Hide(); mini.wide = nil; return end
 	if mini.wide ~= wide or not mini:IsShown() then place(wide) end
-	local status = active and (InCombatLockdown() and "en combate" or m.paused and "en pausa" or fmtTime(m.g:Left()))
+	local status = active and (InCombatLockdown() and L["en combate"] or m.paused and L["en pausa"] or fmtTime(m.g:Left()))
 	local searching = ns.Net.state ~= "idle"
-	UI.miniText:SetText(active and "Seguir el asedio" or "Jugar Asedio Arcano")
+	UI.miniText:SetText(active and L["Seguir el asedio"] or L["Jugar Asedio Arcano"])
 	if wide then
-		mini.sub:SetText(active and ("%s · KO %d"):format(status, m.kos) or searching and "buscando rival…" or "duelo de runas mientras vuelas")
+		mini.sub:SetText(active and ("%s · KO %d"):format(status, m.kos) or searching and L["buscando rival…"] or L["duelo de runas mientras vuelas"])
 	else
-		mini.sub:SetText(active and status or searching and "buscando…" or "")
+		mini.sub:SetText(active and status or searching and L["buscando…"] or "")
 	end
 	mini:Show()
 end
 
 function UI.Show()
-	if InCombatLockdown() then C.Say("termina el combate primero."); return end
+	if InCombatLockdown() then C.Say(L["termina el combate primero."]); return end
 	F:Show()
 end
 
@@ -621,16 +622,16 @@ end
 function UI.OnFinish(m)
 	local msg
 	if m.mode == "solo" then
-		msg = ("Terminó: %d puntos%s"):format(m.g.score, m.g.score >= ns.db.best and " · |cff40ff40¡nuevo récord!|r" or "")
+		msg = L["Terminó: %d puntos"]:format(m.g.score) .. (m.g.score >= ns.db.best and (" · |cff40ff40" .. L["¡nuevo récord!"] .. "|r") or "")
 	else
-		local word = m.result == 1 and "|cff40ff40Victoria|r" or m.result == 0 and "|cffff4040Derrota|r" or "Empate"
-		msg = ("%s · KO %d, caíste %d"):format(word, m.kos, m.g.kod)
-		if m.forfeit then msg = msg .. " (el rival se fue)" end
+		local word = m.result == 1 and ("|cff40ff40" .. L["Victoria"] .. "|r") or m.result == 0 and ("|cffff4040" .. L["Derrota"] .. "|r") or L["Empate"]
+		msg = L["%s · KO %d, caíste %d"]:format(word, m.kos, m.g.kod)
+		if m.forfeit then msg = msg .. L[" (el rival se fue)"] end
 		if m.change and m.change ~= 0 then msg = msg .. (" · %+d"):format(m.change) end
 	end
 	UI.result:SetText(msg)
 	UI.Refresh()
-	if not F:IsShown() then UI.Toast("Asedio Arcano: " .. msg, { { "Ver", UI.Show }, { "Cerrar" } }, 15) end
+	if not F:IsShown() then UI.Toast(L["Asedio Arcano"] .. ": " .. msg, { { L["Ver"], UI.Show }, { L["Cerrar"] } }, 15) end
 	if ns.Flight then ns.Flight.MatchEnded() end
 end
 
@@ -642,7 +643,7 @@ end
 function UI.OnSearch() UI.Refresh() end
 
 function UI.GroupInvite(leader)
-	UI.Toast(leader .. " te invita a un asedio en grupo.", { { "Unirme", ns.Net.JoinGroup }, { "No" } }, 10)
+	UI.Toast(L["%s te invita a un asedio en grupo."]:format(leader), { { L["Unirme"], ns.Net.JoinGroup }, { L["No"] } }, 10)
 end
 
 -- Teclado
@@ -736,7 +737,7 @@ C.On("PLAYER_REGEN_DISABLED", function()
 	if F:IsShown() then F:Hide() end
 	ns.Match.SetPaused(true)
 	if ns.Match.Active() and ns.Match.cur.mode ~= "bot" and ns.Match.cur.mode ~= "solo" then
-		C.Say("entraste en combate: el tablero se esconde, pero tu rival sigue jugando.")
+		C.Say(L["entraste en combate: el tablero se esconde, pero tu rival sigue jugando."])
 	end
 end)
 C.On("PLAYER_REGEN_ENABLED", function() UI.UpdateMini() end)
@@ -746,15 +747,15 @@ C_Timer.NewTicker(0.5, function() if ns.db then UI.UpdateMini() end end)
 -- En la Sala de Juegos, con su estado (partida en curso o buscando rival)
 if _G.SalaDeJuegos then
 	SalaDeJuegos.Register({
-		id = "asedio", name = "Asedio Arcano", icon = "Interface\\Icons\\Spell_Nature_StarFall",
+		id = "asedio", name = L["Asedio Arcano"], icon = "Interface\\Icons\\Spell_Nature_StarFall",
 		addon = "AsedioArcano", url = "github.com/Jaukedev/asedio-arcano/releases",
-		desc = "Duelo de runas: 1v1, contra el bot, récord o en grupo",
+		desc = L["Duelo de runas: 1v1, contra el bot, récord o en grupo"],
 		open = function() UI.Toggle() end,
 		store = function() return ns.db end,
 		status = function()
 			local m = ns.Match and ns.Match.cur
-			if m and not m.finished then return "Asedio en curso" end
-			if ns.Net and ns.Net.state ~= "idle" then return "buscando rival…" end
+			if m and not m.finished then return L["Asedio en curso"] end
+			if ns.Net and ns.Net.state ~= "idle" then return L["buscando rival…"] end
 		end,
 	})
 end

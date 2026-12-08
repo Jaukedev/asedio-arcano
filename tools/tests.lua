@@ -435,3 +435,21 @@ for _ = 1, 40 do UI.army:GetScript("OnUpdate")(UI.army, 0.05) end
 n = 0
 for _, s in ipairs(UI.runners) do if s.t then n = n + 1 end end
 check("y llegan", n, 0)
+
+-- idiomas: cada texto que pasa por L[...] tiene inglés y portugués
+do
+	local files = { "Core.lua", "Flight.lua", "Match.lua", "Net.lua", "Rank.lua", "UI.lua" }
+	local missing = {}
+	for _, f in ipairs(files) do
+		local h = assert(io.open("../../AsedioArcano/" .. f, "rb"))
+		local src = h:read("*a")
+		h:close()
+		for k in src:gmatch('L%["(.-)"%]') do
+			local t = ns.LT[k]
+			if not (t and t[1] and t[2]) then missing[#missing + 1] = k end
+		end
+	end
+	for _, b in ipairs(ns.Bot.LEVELS) do if not ns.LT[b.name] then missing[#missing + 1] = b.name end end
+	check("todo traducido", table.concat(missing, " | "), "")
+	check("en español se ve la clave", ns.L["Ver"], "Ver")
+end

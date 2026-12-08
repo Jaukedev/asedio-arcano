@@ -43,7 +43,7 @@ function M.Active() return M.cur and not M.cur.finished end
 local function begin(m)
 	-- cambiar de modo a mitad: contra gente cuenta como abandono (derrota)
 	if M.cur and not M.cur.finished and (M.cur.mode == "net" or M.cur.mode == "group") then
-		C.Say("dejaste la partida contra " .. table.concat(M.cur.order, ", ") .. ": cuenta como derrota.")
+		C.Say(ns.L["dejaste la partida contra %s: cuenta como derrota."]:format(table.concat(M.cur.order, ", ")))
 		M.Leave()
 	end
 	M.cur = m

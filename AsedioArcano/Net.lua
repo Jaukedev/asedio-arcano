@@ -27,7 +27,7 @@ local function sendTo(msg, kind, target)
 	N.last[kind] = ok and (res == nil or res == true or res == 0) and "ok" or tostring(res)
 	if not ok and not warned then
 		warned = true
-		C.Say("no se pudo enviar un mensaje (" .. tostring(kind) .. "): " .. tostring(res))
+		C.Say(ns.L["no se pudo enviar un mensaje (%s): %s"]:format(tostring(kind), tostring(res)))
 	end
 end
 
@@ -65,7 +65,7 @@ end
 
 function N.Search()
 	if ns.Match.Active() and ns.Match.cur.mode ~= "bot" and ns.Match.cur.mode ~= "solo" then
-		C.Say("termina primero la partida en curso.")
+		C.Say(ns.L["termina primero la partida en curso."])
 		return
 	end
 	if N.state ~= "idle" then return end
@@ -100,26 +100,27 @@ function N.Challenge(name)
 		name = realm and realm ~= "" and (n .. " " .. realm) or n
 	end
 	name = name and name:gsub("_", " ")
-	if not name or name == "" then C.Say("escribe /asedio retar Nombre, o selecciona a tu amigo."); return end
+	if not name or name == "" then C.Say(ns.L["escribe /asedio retar Nombre, o selecciona a tu amigo."]); return end
 	if N.state == "idle" then N.Search() end
 	if N.state ~= "searching" then return end
 	N.rival = name
 	sendTo(("Q %d %d"):format(ns.db.rating, C.VERSION), "WHISPER", name)
-	C.Say("retaste a " .. name .. ". Tiene que buscar partida o retarte también.")
+	C.Say(ns.L["retaste a %s. Tiene que buscar partida o retarte también."]:format(name))
 end
 
 -- /asedio red: qué funciona de la red (para saber por qué no aparece nadie)
 function N.Status()
 	local id = GetChannelName(C.CHANNEL)
-	local function yes(b) return b and "|cff7fff7fsí|r" or "|cffff6060no|r" end
-	C.Say(("tú: %s · estado: %s · versión de la red: %d"):format(C.Me(), N.state, C.VERSION))
-	C.Say(("canal oculto: %s · tu aviso volvió por el canal: %s"):format(id and id > 0 and ("|cff7fff7f#" .. id .. "|r") or "|cffff6060no entraste|r", yes(N.echo.CHANNEL)))
-	C.Say(("grupo: %s · hermandad: %s · avisos de otros: %d%s"):format(yes(IsInGroup and IsInGroup()), yes(IsInGuild and IsInGuild()), N.heard,
-		N.lastHeard and (" (último: " .. N.lastHeard .. ")") or ""))
+	local L = ns.L
+	local function yes(b) return b and ("|cff7fff7f" .. L["sí"] .. "|r") or ("|cffff6060" .. L["no"] .. "|r") end
+	C.Say(L["tú: %s · estado: %s · versión de la red: %d"]:format(C.Me(), N.state, C.VERSION))
+	C.Say(L["canal oculto: %s · tu aviso volvió por el canal: %s"]:format(id and id > 0 and ("|cff7fff7f#" .. id .. "|r") or ("|cffff6060" .. L["no entraste"] .. "|r"), yes(N.echo.CHANNEL)))
+	C.Say(L["grupo: %s · hermandad: %s · avisos de otros: %d%s"]:format(yes(IsInGroup and IsInGroup()), yes(IsInGuild and IsInGuild()), N.heard,
+		N.lastHeard and L[" (último: %s)"]:format(N.lastHeard) or ""))
 	local parts = {}
 	for kind, r in pairs(N.last) do parts[#parts + 1] = kind .. " " .. r end
-	if #parts > 0 then C.Say("últimos envíos: " .. table.concat(parts, " · ")) end
-	if N.state == "idle" then C.Say("busca partida (1v1 en fila) y vuelve a escribir /asedio red en unos segundos.") end
+	if #parts > 0 then C.Say(L["últimos envíos: "] .. table.concat(parts, " · ")) end
+	if N.state == "idle" then C.Say(L["busca partida (1v1 en fila) y vuelve a escribir /asedio red en unos segundos."]) end
 end
 
 -- Envío durante la partida
@@ -136,16 +137,16 @@ end
 
 -- Grupo
 function N.GroupInvite()
-	if not (IsInGroup and IsInGroup()) then C.Say("necesitas estar en grupo."); return end
+	if not (IsInGroup and IsInGroup()) then C.Say(ns.L["necesitas estar en grupo."]); return end
 	local seed = math.random(1, 2147483000)
 	N.group = { leader = C.Me(), seed = seed, joined = {} }
 	sendTo("S " .. seed, groupKind())
-	C.Say("invitaste a tu grupo a un asedio. Empieza en " .. N.GROUP_WAIT .. " segundos.")
+	C.Say(ns.L["invitaste a tu grupo a un asedio. Empieza en %d segundos."]:format(N.GROUP_WAIT))
 	C_Timer.After(N.GROUP_WAIT, function()
 		local grp = N.group
 		if not grp or grp.leader ~= C.Me() or grp.seed ~= seed then return end
 		N.group = nil
-		if #grp.joined == 0 then C.Say("nadie se unió."); return end
+		if #grp.joined == 0 then C.Say(ns.L["nadie se unió."]); return end
 		local names = { C.Enc(C.Me()) }
 		for _, n in ipairs(grp.joined) do names[#names + 1] = C.Enc(n) end
 		sendTo("P " .. seed .. " " .. table.concat(names, ","), groupKind())
@@ -161,7 +162,7 @@ function N.JoinGroup()
 	if not inv then return end
 	sendTo("J " .. inv.seed, groupKind())
 	inv.joined = true
-	C.Say("te uniste. Espera a que empiece.")
+	C.Say(ns.L["te uniste. Espera a que empiece."])
 end
 
 local function words(text)
@@ -187,7 +188,7 @@ function N.OnMessage(prefix, text, kind, sender)
 		if tonumber(w[3]) ~= C.VERSION then return end
 		N.heard, N.lastHeard = N.heard + 1, sender
 		if N.state == "idle" and kind == "WHISPER" then
-			C.Say(sender .. " te reta a un asedio: escribe /asedio retar " .. sender)
+			C.Say(ns.L["%s te reta a un asedio: escribe /asedio retar %s"]:format(sender, sender))
 			return
 		end
 		if N.state ~= "searching" then return end
@@ -228,7 +229,7 @@ function N.OnMessage(prefix, text, kind, sender)
 		if grp and grp.leader == me and tonumber(w[2]) == grp.seed then
 			for _, n in ipairs(grp.joined) do if n == sender then return end end
 			grp.joined[#grp.joined + 1] = sender
-			C.Say(sender .. " se unió al asedio.")
+			C.Say(ns.L["%s se unió al asedio."]:format(sender))
 		end
 	elseif cmd == "P" then
 		local inv = N.invite

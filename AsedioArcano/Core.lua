@@ -51,22 +51,23 @@ C.On("ADDON_LOADED", function(name)
 end)
 
 function C.Say(msg)
-	DEFAULT_CHAT_FRAME:AddMessage("|cffb48cffAsedio Arcano:|r " .. msg)
+	DEFAULT_CHAT_FRAME:AddMessage("|cffb48cff" .. (ns.L and ns.L["Asedio Arcano"] or "Asedio Arcano") .. ":|r " .. msg)
 end
 
 SLASH_ASEDIOARCANO1 = "/asedio"
 SlashCmdList.ASEDIOARCANO = function(arg)
 	local raw = arg or ""
 	arg = (arg or ""):lower():gsub("^%s+", ""):gsub("%s+$", "")
-	if arg == "fila" or arg == "1v1" then ns.Net.Search()
+	if arg == "fila" or arg == "1v1" or arg == "queue" then ns.Net.Search()
 	elseif arg == "bot" then ns.Match.StartBot(ns.db.botLevel)
 	elseif arg == "solo" or arg == "record" then ns.Match.StartSolo()
-	elseif arg == "grupo" then ns.Net.GroupInvite()
-	elseif arg:match("^retar") then ns.Net.Challenge(raw:match("[Rr]etar%s+(.-)%s*$"))
-	elseif arg == "red" then ns.Net.Status()
-	elseif arg == "salir" then ns.Match.Leave()
-	elseif arg == "sugerir" then
+	elseif arg == "grupo" or arg == "group" then ns.Net.GroupInvite()
+	elseif arg:match("^retar") or arg:match("^desafiar") or arg:match("^challenge") then
+		ns.Net.Challenge(raw:match("^%S+%s+(.-)%s*$"))
+	elseif arg == "red" or arg == "net" or arg == "rede" then ns.Net.Status()
+	elseif arg == "salir" or arg == "leave" or arg == "sair" then ns.Match.Leave()
+	elseif arg == "sugerir" or arg == "suggest" then
 		ns.db.suggest = not ns.db.suggest
-		C.Say("sugerir partida al volar: " .. (ns.db.suggest and "sí" or "no"))
+		C.Say(ns.L["sugerir partida al volar: "] .. (ns.db.suggest and ns.L["sí"] or ns.L["no"]))
 	else ns.UI.Toggle() end
 end

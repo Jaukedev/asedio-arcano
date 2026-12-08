@@ -1,7 +1,7 @@
-// sprites dibuja los soldados de Asedio Arcano: cada pieza es una raza con la túnica del color de su
-// escuela. Por pieza: uno de frente (el que se ve dentro del bloque) y dos de perfil corriendo (los
-// que salen a la batalla al limpiar una línea). El arte viene de Criptas de Karazhan (16×16, una
-// letra por color), escalado ×2 a un atlas de 256×256 (Media/Atlas.tga) más Sprites.lua.
+// sprites dibuja los soldados de Asedio Arcano: 8 razas a cara descubierta, cada una en las 7 túnicas
+// (el color de cada pieza). Por soldado: uno de frente (el que se ve dentro del bloque) y dos de
+// perfil corriendo (los que salen a la carga al limpiar una línea). 16×16, una letra por color,
+// escalado ×2 a un atlas de 512×512 (Media/Atlas.tga) más Sprites.lua con el índice y las razas.
 //
 //	go run . ../../AsedioArcano [vista.png]
 package main
@@ -20,7 +20,7 @@ const (
 	N     = 16
 	SCALE = 2
 	CELL  = N * SCALE
-	COLS  = 8
+	COLS  = 16
 	SIZE  = CELL * COLS
 )
 
@@ -30,28 +30,31 @@ var palette = map[byte]color.RGBA{
 	'y': {232, 196, 74, 255}, 'Y': {170, 130, 40, 255},
 	'e': {200, 204, 215, 255}, 'W': {250, 250, 245, 255},
 	'n': {100, 66, 40, 255}, 'N': {70, 44, 28, 255},
-	'u': {214, 206, 176, 255},
-	'R': {255, 130, 120, 255},
-	's': {176, 146, 214, 255}, 'S': {128, 98, 168, 255},
-	't': {118, 168, 84, 255}, 'T': {80, 122, 56, 255},
-	'j': {170, 180, 166, 255}, 'J': {118, 128, 116, 255},
-	'd': {150, 108, 74, 255}, 'H': {106, 74, 50, 255},
-	'l': {96, 150, 180, 255}, 'K': {62, 104, 134, 255},
-	// túnica: la tiñe cada pieza (ver robes)
+	'o': {120, 78, 42, 255}, 'O': {196, 96, 40, 255}, // pelo castaño, barba colorina
+	'r': {220, 50, 40, 255}, 'g': {60, 170, 150, 255}, // cresta roja, pelo verde azulado
+	'u': {214, 206, 176, 255}, // hueso, cuerno
+	'R': {255, 130, 170, 255}, // pelo rosado
+	's': {176, 146, 214, 255}, 'S': {128, 98, 168, 255}, // elfo de la noche
+	't': {118, 168, 84, 255}, 'T': {80, 122, 56, 255}, // orco
+	'j': {170, 180, 166, 255}, 'J': {118, 128, 116, 255}, // no-muerto
+	'd': {150, 108, 74, 255}, 'H': {106, 74, 50, 255}, // tauren
+	'l': {96, 150, 180, 255}, 'K': {62, 104, 134, 255}, // trol
+	// túnica: la tiñe cada pieza (ver pieces)
 	'q': {0, 0, 0, 255}, 'p': {0, 0, 0, 255}, 'Q': {0, 0, 0, 255},
 }
 
+// cabezas sin capucha: 'h' es el pelo y cada raza le pone su color
 var heroDownBody = []string{
 	"................",
+	"................",
 	".....kkkkkk.....",
-	"....kQppppQk....",
-	"...kQpqqqqpQk...",
-	"...kpqccccqpk...",
-	"...kpckcckcpk...",
-	"...kpccccccpk...",
-	"....kpCccCpk....",
-	"...kQppyyppQk...",
-	"..kQpppyypppQk..",
+	"....khhhhhhk....",
+	"....khcccchk....",
+	"....kckcckck....",
+	"....kcccccck....",
+	".....kCccCk.....",
+	"....kppyyppk....",
+	"...kpppyypppk...",
 	"..kcQppppppQck..",
 	"..kkQppppppQkk..",
 	"...kQQppppQQk...",
@@ -65,13 +68,13 @@ var legsA = []string{
 
 var heroSideBody = []string{
 	"................",
+	"................",
 	".....kkkkk......",
-	"....kQpppQk.....",
-	"...kQpqqqpQk....",
-	"...kpqqqcccck...",
-	"...kpqqckcck....",
-	"...kpqqccccck...",
-	"....kppkCCck....",
+	"....khhhhhk.....",
+	"....khhccccck...",
+	"....khccckcck...",
+	"....khcccccck...",
+	".....kkCCcck....",
 	"....kQppyypk....",
 	"...kQpppypppkck.",
 	"...kQpppppppk...",
@@ -143,33 +146,48 @@ func join(parts ...[]string) []string {
 }
 
 type race struct {
-	skin       map[byte]byte
-	down, side []string
+	id         string
+	skin       map[byte]byte // piel (c, C) y pelo (h)
+	down, side []string      // rasgos encima: orejas, cuernos, colmillos, barba
 }
 
-var (
-	human  = race{nil, blank(nil), blank(nil)}
-	dwarf  = race{nil, blank(map[int]string{7: ".....nnnnnn.....", 8: "......nnnn......", 9: ".......nn......."}), blank(map[int]string{7: ".......nnnn.....", 8: "........nnn....."})}
-	elf    = race{map[byte]byte{'c': 's', 'C': 'S'}, blank(map[int]string{3: ".s............s.", 4: "..s..........s.."}), blank(map[int]string{3: ".s..............", 4: "..s............."})}
-	orc    = race{map[byte]byte{'c': 't', 'C': 'T'}, blank(map[int]string{7: "......W..W......"}), blank(map[int]string{7: "..........W....."})}
-	undead = race{map[byte]byte{'c': 'j', 'C': 'J'}, blank(map[int]string{5: "......y..y......"}), blank(map[int]string{5: "........y......."})}
-	tauren = race{map[byte]byte{'c': 'd', 'C': 'H'}, blank(map[int]string{0: "..uu........uu..", 1: "...u........u..."}), blank(map[int]string{0: "....uu..........", 1: "....u..........."})}
-	troll  = race{map[byte]byte{'c': 'l', 'C': 'K'}, blank(map[int]string{3: ".l............l.", 4: "..l..........l..", 7: "......W..W......"}), blank(map[int]string{3: ".l..............", 4: "..l.............", 7: "..........W....."})}
-)
+var races = []race{
+	{"human", map[byte]byte{'h': 'o'}, blank(nil), blank(nil)},
+	{"dwarf", map[byte]byte{'h': 'O'},
+		blank(map[int]string{6: "....O......O....", 7: "....OOOOOOOO....", 8: ".....OOOOOO.....", 9: "......OOOO......"}),
+		blank(map[int]string{6: "...........O....", 7: "........OOOO....", 8: "........OOO.....", 9: ".........O......"})},
+	{"gnome", map[byte]byte{'h': 'R'},
+		blank(map[int]string{0: ".......RR.......", 1: "......RRRR......", 4: "...c........c..."}),
+		blank(map[int]string{0: "......RR........", 1: ".....RRRR......."})},
+	{"nightelf", map[byte]byte{'c': 's', 'C': 'S', 'h': 'g'},
+		blank(map[int]string{3: ".s............s.", 4: "..ss........ss.."}),
+		blank(map[int]string{2: "..s.............", 3: "...s............"})},
+	{"orc", map[byte]byte{'c': 't', 'C': 'T', 'h': 'N'},
+		blank(map[int]string{7: "......W..W......"}),
+		blank(map[int]string{7: "...........W...."})},
+	{"undead", map[byte]byte{'c': 'j', 'C': 'J', 'h': 'N'},
+		blank(map[int]string{5: "......y..y......", 7: "......kWWk......"}),
+		blank(map[int]string{5: ".........y......", 7: "..........W....."})},
+	{"tauren", map[byte]byte{'c': 'd', 'C': 'H', 'h': 'H'},
+		blank(map[int]string{1: "..u..........u..", 2: "..uu........uu..", 3: "...u........u...", 7: "......uuuu......"}),
+		blank(map[int]string{0: "......u.........", 1: ".....uu.........", 6: "............u...", 7: "..........uuu..."})},
+	{"troll", map[byte]byte{'c': 'l', 'C': 'K', 'h': 'r'},
+		blank(map[int]string{0: ".......rr.......", 1: "......rrrr......", 3: ".l............l.", 4: "..l..........l..", 7: "......W..W......"}),
+		blank(map[int]string{0: ".....rr.........", 1: "....rrrr........", 2: "..l.............", 3: "...l............", 7: "...........W...."})},
+}
 
-// cada pieza: su raza y su túnica (claro, medio, oscuro), del color de su escuela en UI.lua
+// cada pieza: la túnica (claro, medio, oscuro) del color de su escuela en UI.lua
 var pieces = []struct {
 	k    string
-	r    race
 	robe [3]color.RGBA
 }{
-	{"I", human, [3]color.RGBA{{255, 232, 120, 255}, {230, 190, 50, 255}, {150, 116, 20, 255}}},
-	{"O", dwarf, [3]color.RGBA{{196, 192, 180, 255}, {150, 146, 134, 255}, {96, 92, 84, 255}}},
-	{"T", orc, [3]color.RGBA{{150, 240, 100, 255}, {96, 200, 50, 255}, {50, 120, 26, 255}}},
-	{"S", elf, [3]color.RGBA{{210, 160, 255, 255}, {170, 104, 240, 255}, {100, 50, 160, 255}}},
-	{"Z", troll, [3]color.RGBA{{170, 230, 255, 255}, {100, 190, 245, 255}, {40, 110, 170, 255}}},
-	{"J", tauren, [3]color.RGBA{{255, 170, 80, 255}, {240, 110, 30, 255}, {150, 60, 14, 255}}},
-	{"L", undead, [3]color.RGBA{{255, 130, 180, 255}, {220, 70, 130, 255}, {130, 30, 70, 255}}},
+	{"I", [3]color.RGBA{{255, 232, 120, 255}, {230, 190, 50, 255}, {150, 116, 20, 255}}},
+	{"O", [3]color.RGBA{{196, 192, 180, 255}, {150, 146, 134, 255}, {96, 92, 84, 255}}},
+	{"T", [3]color.RGBA{{150, 240, 100, 255}, {96, 200, 50, 255}, {50, 120, 26, 255}}},
+	{"S", [3]color.RGBA{{210, 160, 255, 255}, {170, 104, 240, 255}, {100, 50, 160, 255}}},
+	{"Z", [3]color.RGBA{{170, 230, 255, 255}, {100, 190, 245, 255}, {40, 110, 170, 255}}},
+	{"J", [3]color.RGBA{{255, 170, 80, 255}, {240, 110, 30, 255}, {150, 60, 14, 255}}},
+	{"L", [3]color.RGBA{{255, 130, 180, 255}, {220, 70, 130, 255}, {130, 30, 70, 255}}},
 }
 
 type sprite struct {
@@ -180,14 +198,18 @@ type sprite struct {
 
 func sprites() []sprite {
 	var out []sprite
-	for _, p := range pieces {
-		down := overlay(swap(join(heroDownBody, legsA), p.r.skin), p.r.down)
-		run := func(legs []string) []string { return overlay(overlay(swap(join(heroSideBody, legs), p.r.skin), p.r.side), blade) }
-		out = append(out,
-			sprite{p.k, down, p.robe},
-			sprite{p.k + "1", run(sideLegsA), p.robe},
-			sprite{p.k + "2", run(sideLegsB), p.robe},
-		)
+	for _, r := range races {
+		down := overlay(swap(join(heroDownBody, legsA), r.skin), r.down)
+		run := func(legs []string) []string {
+			return overlay(overlay(swap(join(heroSideBody, legs), r.skin), r.side), blade)
+		}
+		for _, p := range pieces {
+			out = append(out,
+				sprite{r.id + p.k, down, p.robe},
+				sprite{r.id + p.k + "1", run(sideLegsA), p.robe},
+				sprite{r.id + p.k + "2", run(sideLegsB), p.robe},
+			)
+		}
 	}
 	return out
 }
@@ -215,12 +237,20 @@ func main() {
 	}
 	addon := os.Args[1]
 	img := image.NewRGBA(image.Rect(0, 0, SIZE, SIZE))
+	list := sprites()
+	if len(list) > COLS*COLS {
+		panic("el atlas está lleno")
+	}
 	var lua strings.Builder
 	lua.WriteString("-- Generado por tools/sprites. No editar: cambia el arte allá y vuelve a correrlo.\n")
 	lua.WriteString("local _, ns = ...\nns = ns or {}\n")
 	fmt.Fprintf(&lua, "ns.ATLAS = { file = \"Interface\\\\AddOns\\\\AsedioArcano\\\\Media\\\\Atlas\", cols = %d, size = %d, cell = %d }\n", COLS, SIZE, CELL)
-	lua.WriteString("ns.SPRITES = {\n")
-	for i, sp := range sprites() {
+	lua.WriteString("ns.RACES = {")
+	for _, r := range races {
+		fmt.Fprintf(&lua, " %q,", r.id)
+	}
+	lua.WriteString(" }\nns.SPRITES = {\n")
+	for i, sp := range list {
 		check(sp)
 		cx, cy := (i%COLS)*CELL, (i/COLS)*CELL
 		for y := 0; y < N; y++ {
@@ -255,7 +285,7 @@ func main() {
 	if len(os.Args) > 2 {
 		must(preview(img, os.Args[2]))
 	}
-	fmt.Println("listo")
+	fmt.Printf("%d sprites\n", len(list))
 }
 
 // TGA sin comprimir, 32 bits, origen arriba a la izquierda.
@@ -276,8 +306,9 @@ func tga(img *image.RGBA) []byte {
 	return out
 }
 
+// vista previa del atlas ×2, con fondo oscuro
 func preview(img *image.RGBA, path string) error {
-	const z = 3
+	const z = 2
 	b := img.Bounds()
 	out := image.NewRGBA(image.Rect(0, 0, b.Dx()*z, b.Dy()*z))
 	for y := 0; y < b.Dy()*z; y++ {

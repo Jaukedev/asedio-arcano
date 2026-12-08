@@ -97,7 +97,7 @@ local function grid(parent, cols, rows, cell, x, y)
 			t:SetAllPoints(col)
 			t:SetBlendMode("ADD")
 			t:SetAlpha(0)
-			t.col, t.small = col, cell < 12 -- en los tableros chicos el ícono no se distingue: solo color
+			t.col, t.small, t.c = col, cell < 12, c -- en los tableros chicos el ícono no se distingue: solo color
 			g[r][c] = t
 		end
 	end
@@ -116,13 +116,13 @@ local function paint(t, k, a)
 	end
 	if k == true then k = "G" end
 	local c = COLORS[k] or COLORS.G
-	local soldier = not t.small and ns.SPRITES and ns.SPRITES[k]
+	local soldier = not t.small and UI.Soldier(k, t.c)
 	local dim = soldier and 0.35 or 0.8 -- detrás del soldado, el color más oscuro para que resalte
 	t.col:SetColorTexture(c[1] * dim, c[2] * dim, c[3] * dim, a < 1 and 0.3 or 1)
 	if t.small then t:SetAlpha(0); return end
 	if soldier then
 		t:SetTexture(ns.ATLAS.file)
-		t:SetTexCoord(UI.Coords(soldier))
+		t:SetTexCoord(UI.Coords(ns.SPRITES[soldier]))
 		t:SetBlendMode("BLEND")
 		t:SetDesaturated(false)
 		t:SetAlpha(a < 1 and 0.35 or 1)
@@ -456,6 +456,14 @@ function UI.Fx(kind, a, b, c)
 	if msg then UI.fx:SetText(msg); UI.fxLeft = 1.2 end
 end
 
+-- El soldado de la runa k en la columna c: la raza va por columna (las columnas no se corren al
+-- limpiar líneas, así nadie cambia de cara) y la túnica es el color de la pieza. Escombros: ninguno.
+function UI.Soldier(k, c)
+	if not ns.SPRITES or not ns.RACES then return end
+	local n = ns.RACES[(c - 1) % #ns.RACES + 1] .. tostring(k)
+	return ns.SPRITES[n] and n
+end
+
 -- Coordenadas del sprite i dentro del atlas
 function UI.Coords(i)
 	local A = ns.ATLAS
@@ -489,7 +497,7 @@ function UI.Charge(gone)
 		if row.r <= H then
 			for c = 1, W do
 				local k = row.row[c]
-				if ns.SPRITES[k] then
+				if UI.Soldier(k, c) then
 					while UI.runners[free] and UI.runners[free].t do free = free + 1 end
 					local s = UI.runners[free]
 					if not s then
@@ -498,10 +506,10 @@ function UI.Charge(gone)
 						s:SetSize(CELL + 4, CELL + 4)
 						UI.runners[free] = s
 					end
-					s.k, s.t, s.delay = k, 0, (c - 1) * 0.03 + (i - 1) * 0.08
+					s.k, s.t, s.delay = UI.Soldier(k, c), 0, (c - 1) * 0.03 + (i - 1) * 0.08
 					s.x0, s.y0 = 76 + (c - 1) * CELL, top - 28 - (H - row.r) * CELL
 					s.x1, s.y1 = target(c)
-					s:SetTexCoord(UI.Coords(ns.SPRITES[k]))
+					s:SetTexCoord(UI.Coords(ns.SPRITES[s.k]))
 					s:ClearAllPoints()
 					s:SetPoint("TOPLEFT", s.x0, s.y0)
 					s:SetAlpha(1)

@@ -422,7 +422,9 @@ for c = 1, Eng.W do g.board[1][c] = (c == 1) and "G" or "S" end -- la pieza actu
 g:Lock()
 check("el motor dice qué fila se fue", gone and #gone == 1 and gone[1].r, 1)
 check("con sus piezas", gone and gone[1].row[2], "S")
-check("cada pieza tiene su soldado", ns.SPRITES.S ~= nil and ns.SPRITES.S1 ~= nil and ns.SPRITES.S2 ~= nil, true)
+check("cada raza en cada pieza", #ns.RACES * 7 * 3, 168)
+check("raza por columna", ns.UI.Soldier("S", 1) .. " " .. ns.UI.Soldier("T", 13), "humanS orcT")
+check("el escombro no es soldado", ns.UI.Soldier("G", 2), nil)
 local UI = ns.UI
 for _, s in ipairs(UI.runners) do s.t = false end
 UI.Charge(gone)

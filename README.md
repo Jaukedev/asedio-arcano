@@ -3,7 +3,7 @@
 Duelo de runas para los viajes en grifo o murciélago de WoW Forever. Un juego de bloques que
 caen, con runas de las escuelas de magia: limpia líneas para mandar escombros al rival.
 
-- **Soldados:** cada pieza es una raza (humano, enano, orco, elfo, trol, tauren, no-muerto) con la túnica de su color. Al limpiar una línea, sus soldados salen corriendo a la carga hacia el tablero rival. El arte se genera con `tools/sprites` (`go run . ../../AsedioArcano`).
+- **Soldados:** las piezas están hechas de soldados de 8 razas (humano, enano, gnomo, elfo de la noche, orco, no-muerto, tauren, trol): la raza va por columna y la túnica es del color de la pieza. Al limpiar una línea, sus soldados salen corriendo a la carga hacia el tablero rival. El arte se genera con `tools/sprites` (`go run . ../../AsedioArcano`).
 - **Modos:** 1v1 en fila (contra otro jugador con el addon), contra el bot (3 niveles),
   récord en 2 minutos y asedio en grupo.
 - **Jugar con un amigo:** la fila avisa por un canal oculto, a tu grupo y a tu hermandad. Para retar a alguien directo: `/asedio retar Nombre Apellido` (o selecciónalo y escribe

@@ -65,9 +65,10 @@ function UnitFactionGroup() return "Horde" end
 function UnitOnTaxi() return STUB_TAXI end
 function GetTime() return STUB_TIME or 0 end
 function time() return STUB_TIME or 0 end
-function GetChannelName() return 0 end
-function JoinTemporaryChannel() end
-function LeaveChannelByName() end
+local function chan(n) if type(n) ~= "string" or n == "" then error("Usage: canal sin nombre", 2) end end
+function GetChannelName(n) chan(n); return 0 end
+function JoinTemporaryChannel(n) chan(n) end
+function LeaveChannelByName(n) chan(n) end
 function PlaySound() end
 SOUNDKIT = {}
 function wipe(t) for k in pairs(t) do t[k] = nil end return t end

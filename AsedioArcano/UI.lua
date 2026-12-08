@@ -12,8 +12,14 @@ local UI = {}
 ns.UI = UI
 
 local L = ns.L
-local CELL, SMALL = 20, 13
+local CELL, SMALL = 30, 18
 local W, H = E.W, E.H
+-- columnas: reserva | medidor | tablero | próximas | rivales
+local BX = 14 + 4 * SMALL + 18
+local NX = BX + W * CELL + 12
+local RX = NX + 4 * SMALL + 16
+local RBIG, RSMALL, RGAP = 12, 8, 90
+local FW, FH = RX + 2 * RGAP + 6, H * CELL + 100
 local COLORS = {
 	I = { 1, 0.82, 0.25 },   -- luz sagrada
 	O = { 0.62, 0.6, 0.55 },  -- piedra
@@ -41,7 +47,7 @@ UI.KEYS = KEYS
 
 local F = CreateFrame("Frame", "AsedioArcanoFrame", UIParent, "BackdropTemplate")
 UI.frame = F
-F:SetSize(480, 530)
+F:SetSize(FW, FH)
 if F.SetBackdrop then
 	F:SetBackdrop({
 		bgFile = "Interface\\DialogFrame\\UI-DialogBox-Background-Dark",
@@ -118,7 +124,7 @@ local function paint(t, k, a)
 	if k == true then k = "G" end
 	local c = COLORS[k] or COLORS.G
 	local soldier = not t.small and UI.Soldier(k, t.c)
-	local dim = soldier and 0.35 or 0.8 -- detrás del soldado, el color más oscuro para que resalte
+	local dim = soldier and 0.6 or 0.8 -- detrás del retrato, el color de la pieza (para que se lea su forma)
 	t.col:SetColorTexture(c[1] * dim, c[2] * dim, c[3] * dim, a < 1 and 0.3 or 1)
 	if t.small then t:SetAlpha(0); return end
 	if soldier then
@@ -157,32 +163,32 @@ local top = -32
 UI.timer = text(F, "GameFontNormalLarge", 0, top, "TOP")
 UI.score = text(F, "GameFontHighlight", 14, top)
 UI.rivalLabel = text(F, "GameFontHighlight", -14, top, "TOPRIGHT")
-text(F, "GameFontNormalSmall", 14, top - 22):SetText("Reserva")
+text(F, "GameFontNormalSmall", 14, top - 22):SetText(L["Reserva"])
 UI.hold = grid(F, 4, 2, SMALL, 14, top - 36)
 UI.meterBg = F:CreateTexture(nil, "BACKGROUND")
-UI.meterBg:SetPoint("TOPLEFT", 66, top - 28)
+UI.meterBg:SetPoint("TOPLEFT", BX - 10, top - 28)
 UI.meterBg:SetSize(6, H * CELL)
 UI.meterBg:SetColorTexture(0.1, 0.05, 0.05, 0.9)
 UI.meter = F:CreateTexture(nil, "ARTWORK")
 UI.meter:SetPoint("BOTTOMLEFT", UI.meterBg, "BOTTOMLEFT")
 UI.meter:SetWidth(6)
 UI.meter:SetColorTexture(0.9, 0.15, 0.1)
-UI.board = grid(F, W, H, CELL, 76, top - 28)
-text(F, "GameFontNormalSmall", 288, top - 22):SetText("Próximas")
+UI.board = grid(F, W, H, CELL, BX, top - 28)
+text(F, "GameFontNormalSmall", NX, top - 22):SetText(L["Próximas"])
 UI.next = {}
-for i = 1, 5 do UI.next[i] = grid(F, 4, 2, SMALL, 288, top - 36 - (i - 1) * 34) end
-UI.stats = text(F, "GameFontDisableSmall", 14, -500)
-UI.big = text(F, "GameFontNormalHuge", 76 + W * CELL / 2, top - 28 - H * CELL / 2, "CENTER")
-UI.fx = text(F, "GameFontNormalLarge", 76 + W * CELL / 2, top - 28 - H * CELL / 3, "CENTER")
+for i = 1, 5 do UI.next[i] = grid(F, 4, 2, SMALL, NX, top - 36 - (i - 1) * (2 * SMALL + 10)) end
+UI.stats = text(F, "GameFontDisableSmall", 14, 22 - FH)
+UI.big = text(F, "GameFontNormalHuge", BX + W * CELL / 2, top - 28 - H * CELL / 2, "CENTER")
+UI.fx = text(F, "GameFontNormalLarge", BX + W * CELL / 2, top - 28 - H * CELL / 3, "CENTER")
 UI.fxLeft = 0
 
 -- Tableros rivales: uno grande en 1v1, hasta 4 chicos en grupo
-UI.rivalBig = grid(F, W, H, 8, 350, top - 46)
-UI.rivalBigName = text(F, "GameFontNormalSmall", 350, top - 32)
+UI.rivalBig = grid(F, W, H, RBIG, RX, top - 46)
+UI.rivalBigName = text(F, "GameFontNormalSmall", RX, top - 32)
 UI.rivalSmall, UI.rivalSmallName = {}, {}
 for i = 1, 4 do
-	local x, y = 350 + ((i - 1) % 2) * 60, top - 46 - math.floor((i - 1) / 2) * 190
-	UI.rivalSmall[i] = grid(F, W, H, 5, x, y)
+	local x, y = RX + ((i - 1) % 2) * RGAP, top - 46 - math.floor((i - 1) / 2) * (H * RSMALL + 30)
+	UI.rivalSmall[i] = grid(F, W, H, RSMALL, x, y)
 	UI.rivalSmallName[i] = text(F, "GameFontNormalSmall", x, y + 14)
 end
 
@@ -263,7 +269,7 @@ if mini.SetBackdrop then
 	mini:SetBackdropBorderColor(1, 0.8, 0.3)
 end
 mini.icon = mini:CreateTexture(nil, "ARTWORK")
-mini.icon:SetTexture("Interface\\Icons\\Spell_Nature_StarFall")
+mini.icon:SetTexture("Interface\\AddOns\\AsedioArcano\\Media\\Icon")
 mini.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
 mini.glow = mini:CreateTexture(nil, "OVERLAY")
 mini.glow:SetTexture("Interface\\Buttons\\UI-ActionButton-Border")
@@ -483,12 +489,12 @@ local RUN = 0.9
 local function target(c)
 	local m = ns.Match.cur
 	local n = m and #m.order or 0
-	if n == 1 then return 350 + W * 4, top - 46 - H * 4 end
+	if n == 1 then return RX + W * RBIG / 2, top - 46 - H * RBIG / 2 end
 	if n > 1 then
 		local i = (c - 1) % math.min(n, 4)
-		return 350 + i % 2 * 60 + W * 2.5, top - 46 - math.floor(i / 2) * 190 - H * 2.5
+		return RX + i % 2 * RGAP + W * RSMALL / 2, top - 46 - math.floor(i / 2) * (H * RSMALL + 30) - H * RSMALL / 2
 	end
-	return 510, top - 28 - H * CELL / 2 -- fuera de la ventana (mide 480)
+	return FW + 30, top - 28 - H * CELL / 2 -- fuera de la ventana
 end
 
 function UI.Charge(gone)
@@ -508,7 +514,7 @@ function UI.Charge(gone)
 						UI.runners[free] = s
 					end
 					s.k, s.t, s.delay = UI.Soldier(k, c), 0, (c - 1) * 0.03 + (i - 1) * 0.08
-					s.x0, s.y0 = 76 + (c - 1) * CELL, top - 28 - (H - row.r) * CELL
+					s.x0, s.y0 = BX + (c - 1) * CELL, top - 28 - (H - row.r) * CELL
 					s.x1, s.y1 = target(c)
 					s:SetTexCoord(UI.Coords(ns.SPRITES[s.k]))
 					s:ClearAllPoints()
@@ -747,7 +753,7 @@ C_Timer.NewTicker(0.5, function() if ns.db then UI.UpdateMini() end end)
 -- En la Sala de Juegos, con su estado (partida en curso o buscando rival)
 if _G.SalaDeJuegos then
 	SalaDeJuegos.Register({
-		id = "asedio", name = L["Asedio Arcano"], icon = "Interface\\Icons\\Spell_Nature_StarFall",
+		id = "asedio", name = L["Asedio Arcano"], icon = "Interface\\AddOns\\AsedioArcano\\Media\\Icon",
 		addon = "AsedioArcano", url = "github.com/Jaukedev/asedio-arcano/releases",
 		desc = L["Duelo de runas: 1v1, contra el bot, récord o en grupo"],
 		open = function() UI.Toggle() end,

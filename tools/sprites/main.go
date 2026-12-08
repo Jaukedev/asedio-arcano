@@ -44,28 +44,6 @@ var palette = map[byte]color.RGBA{
 }
 
 // cabezas sin capucha: 'h' es el pelo y cada raza le pone su color
-var heroDownBody = []string{
-	"................",
-	"................",
-	".....kkkkkk.....",
-	"....khhhhhhk....",
-	"....khcccchk....",
-	"....kckcckck....",
-	"....kcccccck....",
-	".....kCccCk.....",
-	"....kppyyppk....",
-	"...kpppyypppk...",
-	"..kcQppppppQck..",
-	"..kkQppppppQkk..",
-	"...kQQppppQQk...",
-}
-
-var legsA = []string{
-	"....kNNkkNNk....",
-	"....kNNk.kNNk...",
-	"....kkk...kkk...",
-}
-
 var heroSideBody = []string{
 	"................",
 	"................",
@@ -92,6 +70,39 @@ var sideLegsB = []string{
 	"....kNNkNNk.....",
 	"...kNk...kNk....",
 	"...kk.....kk....",
+}
+
+// Retrato que va dentro de cada bloque: cabeza grande y hombros con la túnica, de borde a borde,
+// para que se distinga la raza aunque la casilla mida 30 px.
+var portrait = []string{
+	"................",
+	".....kkkkkk.....",
+	"....khhhhhhk....",
+	"...khhhhhhhhk...",
+	"...khcccccchk...",
+	"...kcWkcckWck...",
+	"...kcccccccck...",
+	"...kcccCCccck...",
+	"...kccNNNNcck...",
+	"....kcccccck....",
+	".....kCCCCk.....",
+	"...kkqqqqqqkk...",
+	"..kqqppyyppqqk..",
+	".kqppppyyppppqk.",
+	".kQppppyyppppQk.",
+	".kQQQppyyppQQQk.",
+}
+
+// rasgos de cada raza sobre el retrato
+var faces = map[string][]string{
+	"human": blank(nil),
+	"dwarf": blank(map[int]string{8: "...kOOOOOOOOk...", 9: "....OOOOOOOO....", 10: ".....OOOOOO.....", 11: "......OOOO......"}),
+	"gnome": blank(map[int]string{0: "......RRRR......", 3: ".RR..........RR.", 4: ".RR..........RR.", 5: "..R..........R.."}),
+	"nightelf": blank(map[int]string{2: "s..............s", 3: ".ss..........ss.", 4: "..ss........ss..", 5: "..s..........s.."}),
+	"orc": blank(map[int]string{0: ".......NN.......", 7: "......W..W......", 8: "......W..W......"}),
+	"undead": blank(map[int]string{5: ".....yy..yy.....", 7: "....J......J....", 8: "......WkWk......"}),
+	"tauren": blank(map[int]string{0: "u..............u", 1: "uu............uu", 2: ".uu..........uu.", 3: "..uu........uu..", 7: "......HkkH......", 8: ".......yy......."}),
+	"troll": blank(map[int]string{0: "......rrrr......", 1: ".......rr.......", 4: "l..............l", 5: ".ll..........ll.", 7: ".....W....W.....", 8: ".....W....W....."}),
 }
 
 // espada en alto sobre la mano de adelante
@@ -148,7 +159,7 @@ func join(parts ...[]string) []string {
 type race struct {
 	id         string
 	skin       map[byte]byte // piel (c, C) y pelo (h)
-	down, side []string      // rasgos encima: orejas, cuernos, colmillos, barba
+	down, side []string      // rasgos encima (down ya no se usa: el de frente es el retrato de faces)
 }
 
 var races = []race{
@@ -199,7 +210,7 @@ type sprite struct {
 func sprites() []sprite {
 	var out []sprite
 	for _, r := range races {
-		down := overlay(swap(join(heroDownBody, legsA), r.skin), r.down)
+		down := overlay(swap(portrait, r.skin), faces[r.id])
 		run := func(legs []string) []string {
 			return overlay(overlay(swap(join(heroSideBody, legs), r.skin), r.side), blade)
 		}

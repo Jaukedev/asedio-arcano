@@ -6,6 +6,7 @@ local C = {}
 ns.Core = C
 
 C.PREFIX = "AsedioA"
+C.CHANNEL = "AsedioArcanoFila" -- canal oculto de la fila
 C.VERSION = 1
 
 local DEFAULTS = {

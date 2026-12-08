@@ -413,3 +413,23 @@ check("/asedio red responde", SAID ~= nil, true)
 SlashCmdList.ASEDIOARCANO("red")
 Net.Cancel()
 STUB_SURNAME = nil
+
+-- soldados: al limpiar una línea, sus soldados salen corriendo; los escombros se quedan
+local Eng = ns.Engine
+local gone
+local g = Eng.New(7, { on = { lines = function(_, _, _, x) gone = x end } })
+for c = 1, Eng.W do g.board[1][c] = (c == 1) and "G" or "S" end -- la pieza actual queda arriba
+g:Lock()
+check("el motor dice qué fila se fue", gone and #gone == 1 and gone[1].r, 1)
+check("con sus piezas", gone and gone[1].row[2], "S")
+check("cada pieza tiene su soldado", ns.SPRITES.S ~= nil and ns.SPRITES.S1 ~= nil and ns.SPRITES.S2 ~= nil, true)
+local UI = ns.UI
+for _, s in ipairs(UI.runners) do s.t = false end
+UI.Charge(gone)
+local n = 0
+for _, s in ipairs(UI.runners) do if s.t then n = n + 1 end end
+check("salen a la carga todos menos el escombro", n, Eng.W - 1)
+for _ = 1, 40 do UI.army:GetScript("OnUpdate")(UI.army, 0.05) end
+n = 0
+for _, s in ipairs(UI.runners) do if s.t then n = n + 1 end end
+check("y llegan", n, 0)

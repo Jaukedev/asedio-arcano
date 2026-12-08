@@ -25,7 +25,7 @@ local function new(mode, seed, opts)
 		attack = function(n, hole) M.Attack(m, n, hole) end,
 		ko = function() M.OnMyKO(m) end,
 		over = function() M.OnOver(m) end,
-		lines = function(n, spin, combo) ui("Fx", "lines", n, spin, combo) end,
+		lines = function(n, spin, combo, gone) ui("Fx", "lines", n, spin, combo); ui("Charge", gone) end,
 	} })
 	return m
 end

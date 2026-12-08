@@ -206,11 +206,12 @@ function G:Lock()
 	end
 	self.pieces = self.pieces + 1
 	-- limpiar líneas
-	local cleared, r = 0, 1
+	local cleared, r, gone = 0, 1, {}
 	while r <= E.H + E.HIDDEN do
 		local full = true
 		for col = 1, E.W do if not self.board[r][col] then full = false; break end end
 		if full then
+			gone[#gone + 1] = { r = r + cleared, row = self.board[r] } -- para que la UI sepa quién sale a pelear
 			table.remove(self.board, r)
 			self.board[#self.board + 1] = {}
 			cleared = cleared + 1
@@ -231,7 +232,7 @@ function G:Lock()
 		if empty then attack = attack + 6 end
 		self.lines = self.lines + cleared
 		self.score = self.score + ({ 100, 300, 500, 800 })[cleared] * (spin and 2 or 1)
-		self:emit("lines", cleared, spin, self.combo)
+		self:emit("lines", cleared, spin, self.combo, gone)
 	else
 		self.combo = -1
 	end

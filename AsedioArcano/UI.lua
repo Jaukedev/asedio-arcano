@@ -116,8 +116,19 @@ local function paint(t, k, a)
 	end
 	if k == true then k = "G" end
 	local c = COLORS[k] or COLORS.G
-	t.col:SetColorTexture(c[1] * 0.8, c[2] * 0.8, c[3] * 0.8, a < 1 and 0.3 or 1)
+	local soldier = not t.small and ns.SPRITES and ns.SPRITES[k]
+	local dim = soldier and 0.35 or 0.8 -- detrás del soldado, el color más oscuro para que resalte
+	t.col:SetColorTexture(c[1] * dim, c[2] * dim, c[3] * dim, a < 1 and 0.3 or 1)
 	if t.small then t:SetAlpha(0); return end
+	if soldier then
+		t:SetTexture(ns.ATLAS.file)
+		t:SetTexCoord(UI.Coords(soldier))
+		t:SetBlendMode("BLEND")
+		t:SetDesaturated(false)
+		t:SetAlpha(a < 1 and 0.35 or 1)
+		return
+	end
+	t:SetBlendMode("ADD")
 	t:SetTexture("Interface\\Icons\\" .. (ICONS[k] or ICONS.G))
 	t:SetTexCoord(0.2, 0.8, 0.2, 0.8) -- solo el centro: llena el cuadro, sin marco ni figura
 	t:SetDesaturated(k == "G")
@@ -444,6 +455,88 @@ function UI.Fx(kind, a, b, c)
 	end
 	if msg then UI.fx:SetText(msg); UI.fxLeft = 1.2 end
 end
+
+-- Coordenadas del sprite i dentro del atlas
+function UI.Coords(i)
+	local A = ns.ATLAS
+	local n, x, y = A.cell / A.size, i % A.cols, math.floor(i / A.cols)
+	return x * n, (x + 1) * n, y * n, (y + 1) * n
+end
+
+-- ¡A la carga! Los soldados de las filas limpiadas saltan del tablero y corren al del rival (en
+-- récord, fuera de la ventana). Solo es dibujo: el ataque real ya lo calculó el motor.
+local army = CreateFrame("Frame", nil, F)
+army:SetAllPoints()
+army:SetFrameLevel(F:GetFrameLevel() + 10)
+UI.army, UI.runners = army, {}
+local RUN = 0.9
+
+local function target(c)
+	local m = ns.Match.cur
+	local n = m and #m.order or 0
+	if n == 1 then return 350 + W * 4, top - 46 - H * 4 end
+	if n > 1 then
+		local i = (c - 1) % math.min(n, 4)
+		return 350 + i % 2 * 60 + W * 2.5, top - 46 - math.floor(i / 2) * 190 - H * 2.5
+	end
+	return 510, top - 28 - H * CELL / 2 -- fuera de la ventana (mide 480)
+end
+
+function UI.Charge(gone)
+	if not ns.SPRITES or not gone or not F:IsShown() then return end -- escondida no corre el OnUpdate
+	local free = 1
+	for i, row in ipairs(gone) do
+		if row.r <= H then
+			for c = 1, W do
+				local k = row.row[c]
+				if ns.SPRITES[k] then
+					while UI.runners[free] and UI.runners[free].t do free = free + 1 end
+					local s = UI.runners[free]
+					if not s then
+						s = army:CreateTexture(nil, "OVERLAY")
+						s:SetTexture(ns.ATLAS.file)
+						s:SetSize(CELL + 4, CELL + 4)
+						UI.runners[free] = s
+					end
+					s.k, s.t, s.delay = k, 0, (c - 1) * 0.03 + (i - 1) * 0.08
+					s.x0, s.y0 = 76 + (c - 1) * CELL, top - 28 - (H - row.r) * CELL
+					s.x1, s.y1 = target(c)
+					s:SetTexCoord(UI.Coords(ns.SPRITES[k]))
+					s:ClearAllPoints()
+					s:SetPoint("TOPLEFT", s.x0, s.y0)
+					s:SetAlpha(1)
+					s:Show()
+				end
+			end
+		end
+	end
+	if next(UI.runners) then army:Show() end
+end
+
+army:SetScript("OnUpdate", function(_, dt)
+	local busy = false
+	for _, s in ipairs(UI.runners) do
+		if s.t then
+			s.t = s.t + dt
+			local p = (s.t - s.delay) / RUN
+			if p >= 1 then
+				s.t = false
+				s:Hide()
+			elseif p > 0 then
+				busy = true
+				local e = p * p * (3 - 2 * p) -- arranca y frena suave
+				local hop = math.abs(math.sin(s.t * 18)) * 4
+				s:SetPoint("TOPLEFT", s.x0 + (s.x1 - s.x0) * e, s.y0 + (s.y1 - s.y0) * e + hop)
+				s:SetTexCoord(UI.Coords(ns.SPRITES[s.k .. (math.floor(s.t * 10) % 2 + 1)]))
+				s:SetAlpha(p > 0.8 and (1 - p) * 5 or 1)
+			else
+				busy = true
+			end
+		end
+	end
+	if not busy then army:Hide() end
+end)
+army:Hide()
 
 local function hideBoards(on)
 	setShown(UI.board, on); setShown(UI.hold, on)

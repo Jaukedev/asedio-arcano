@@ -7,12 +7,28 @@
 --   status() → texto corto o nil (p. ej. "2:31 · KO 3"); store() → tabla guardada del juego,
 --   donde la sala anota la posición del botón (en todas las que haya, para no perderla).
 
-local VERSION = 2
+local VERSION = 3
 local S = _G.SalaDeJuegos
 if S and S.version >= VERSION then return end
 S = S or { games = {} }
 S.version = VERSION
 _G.SalaDeJuegos = S
+
+-- Sus pocos textos, en inglés y portugués de Brasil (el español es la clave).
+local loc = GetLocale and GetLocale() or "esMX"
+local LANG = (loc == "esES" or loc == "esMX") and 0 or loc:sub(1, 2) == "pt" and 2 or 1
+local TR = {
+	["Sala de Juegos"] = { "Game Room", "Salão de Jogos" },
+	["Clic: elegir un juego"] = { "Click: choose a game", "Clique: escolher um jogo" },
+	["Arrástralo para moverlo"] = { "Drag to move it", "Arraste para mover" },
+	["Hay versión nueva: %s"] = { "New version: %s", "Versão nova: %s" },
+	["hay una versión nueva de %s (%s; tienes %s). Bájala%s y reinicia el juego."] = {
+		"there's a new version of %s (%s; you have %s). Download it%s and restart the game.",
+		"há uma versão nova de %s (%s; você tem %s). Baixe%s e reinicie o jogo." },
+	[" de "] = { " from ", " de " },
+}
+local function tr(s) local t = LANG > 0 and TR[s]; return t and t[LANG] or s end
+S.tr = tr
 
 local ICON = "Interface\\Icons\\INV_Misc_Ticket_Darkmoon_01"
 local ROW_H = 44
@@ -77,9 +93,9 @@ b:SetScript("OnDragStop", function(self)
 end)
 b:SetScript("OnEnter", function(self)
 	GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
-	GameTooltip:SetText("Sala de Juegos")
-	GameTooltip:AddLine("Clic: elegir un juego", 1, 1, 1)
-	GameTooltip:AddLine("Arrástralo para moverlo", 0.7, 0.7, 0.7)
+	GameTooltip:SetText(tr("Sala de Juegos"))
+	GameTooltip:AddLine(tr("Clic: elegir un juego"), 1, 1, 1)
+	GameTooltip:AddLine(tr("Arrástralo para moverlo"), 0.7, 0.7, 0.7)
 	GameTooltip:Show()
 end)
 b:SetScript("OnLeave", function() GameTooltip:Hide() end)
@@ -96,7 +112,7 @@ if menu.SetBackdrop then
 end
 S.title = S.title or menu:CreateFontString(nil, "OVERLAY", "GameFontNormal")
 S.title:SetPoint("TOP", 0, -12)
-S.title:SetText("Sala de Juegos")
+S.title:SetText(tr("Sala de Juegos"))
 S.rows = S.rows or {}
 menu:Hide()
 if UISpecialFrames then table.insert(UISpecialFrames, "SalaDeJuegosMenu") end
@@ -134,7 +150,7 @@ function S.Open()
 		r.name:SetText(g.name)
 		local st = g.status and g.status()
 		local new = S.newer[g.id]
-		r.desc:SetText(new and ("|cffff9933Hay versión nueva: " .. new .. "|r")
+		r.desc:SetText(new and ("|cffff9933" .. tr("Hay versión nueva: %s"):format(new) .. "|r")
 			or st and st ~= "" and ("|cff7fff7f" .. st .. "|r") or (g.desc or ""))
 		r:Show()
 	end
@@ -211,8 +227,8 @@ function S.OnVersion(text, sender)
 			if mine and S.Newer(v, mine) and not (S.newer[id] and not S.Newer(v, S.newer[id])) then
 				S.newer[id] = v
 				if DEFAULT_CHAT_FRAME then
-					DEFAULT_CHAT_FRAME:AddMessage(("|cffffd100Sala de Juegos:|r hay una versión nueva de %s (%s; tienes %s). Bájala%s y reinicia el juego.")
-						:format(g.name, v, mine, g.url and (" de " .. g.url) or ""))
+					DEFAULT_CHAT_FRAME:AddMessage(("|cffffd100" .. tr("Sala de Juegos") .. ":|r " .. tr("hay una versión nueva de %s (%s; tienes %s). Bájala%s y reinicia el juego."))
+						:format(g.name, v, mine, g.url and (tr(" de ") .. g.url) or ""))
 				end
 			elseif mine and S.Newer(mine, v) then
 				behind = true

@@ -8,7 +8,7 @@
 ## Notes-esMX: Duelo de runas para los viajes en grifo o murciélago. 1v1 en fila, contra el bot o en grupo. /asedio
 ## Notes-ptBR: Duelo de runas para as viagens de grifo ou morcego. Fila 1v1, contra o bot ou em grupo. /asedio
 ## Author: Deme
-## Version: 1.5.0
+## Version: 1.6.0
 ## SavedVariables: AsedioArcanoDB
 
 SalaDeJuegos.lua

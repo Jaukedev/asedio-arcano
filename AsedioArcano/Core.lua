@@ -63,6 +63,7 @@ SlashCmdList.ASEDIOARCANO = function(arg)
 	elseif arg == "solo" or arg == "record" then ns.Match.StartSolo()
 	elseif arg == "grupo" then ns.Net.GroupInvite()
 	elseif arg:match("^retar") then ns.Net.Challenge(raw:match("[Rr]etar%s+(.-)%s*$"))
+	elseif arg == "red" then ns.Net.Status()
 	elseif arg == "salir" then ns.Match.Leave()
 	elseif arg == "sugerir" then
 		ns.db.suggest = not ns.db.suggest

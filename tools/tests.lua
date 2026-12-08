@@ -392,3 +392,24 @@ check("la búsqueda sigue aunque falle un envío", Net.state, "searching")
 check("y te avisa", SAID ~= nil and SAID:match("no se pudo enviar") ~= nil, true)
 Net.Cancel()
 C_ChatInfo.SendAddonMessage = realSend
+
+-- emparejar por número al azar: me reconozco aunque el servidor escriba mi nombre distinto
+STUB_NAME, STUB_SURNAME = "Deme", "Té"
+Net.Search()
+Net.token = 1000
+SENT = {}
+local heard0 = Net.heard
+Fire("CHAT_MSG_ADDON", "AsedioA", "Q 1000 1 1000", "CHANNEL", "Deme-Té")
+check("mi aviso con otro formato de nombre no me invita", #SENT, 0)
+check("y cuenta como eco del canal", Net.echo.CHANNEL, true)
+Fire("CHAT_MSG_ADDON", "AsedioA", "Q 1000 1 500", "CHANNEL", "Ana Sol")
+check("número menor: invita el otro, yo espero", #SENT, 0)
+Fire("CHAT_MSG_ADDON", "AsedioA", "Q 1000 1 2000", "CHANNEL", "Zoe Paz")
+check("número mayor: invito yo", lastSent()[2]:match("^I ") ~= nil and lastSent()[4], "Zoe Paz")
+check("avisos de otros contados", Net.heard - heard0, 2)
+SAID = nil
+Net.Status()
+check("/asedio red responde", SAID ~= nil, true)
+SlashCmdList.ASEDIOARCANO("red")
+Net.Cancel()
+STUB_SURNAME = nil

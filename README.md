@@ -13,7 +13,7 @@ caen, con runas de las escuelas de magia: limpia líneas para mandar escombros a
 - **Teclas:** ← → mover · ↓ bajar · ↑/X girar · Z girar al revés · Espacio soltar ·
   C o Mayús guardar · Esc esconder. Botón «Menú» para cambiar de modo a mitad.
 - **Comandos:** `/asedio`, `/asedio fila`, `/asedio bot`, `/asedio solo`, `/asedio grupo`,
-  `/asedio retar Nombre`, `/asedio salir`, `/asedio sugerir`.
+  `/asedio retar Nombre`, `/asedio red` (diagnóstico de la fila), `/asedio salir`, `/asedio sugerir`.
 
 ## Instalar
 

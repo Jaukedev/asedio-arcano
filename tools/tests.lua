@@ -204,7 +204,8 @@ check("título", select(2, R.Title(1260)), "Mago")
 STUB_NAME, SENT = "Deme", {}
 Net.Search()
 check("buscando", Net.state, "searching")
-check("avisa a los de cerca (en Classic no hay canal propio)", SENT[1] and SENT[1][2] .. " " .. SENT[1][3], "Q 1000 1 YELL")
+for _, s in ipairs(SENT) do if s[3] == "YELL" or s[3] == "SAY" then error("YELL/SAY no existen para addons en el cliente moderno") end end
+ok("sin YELL ni SAY")
 SENT = {}
 Fire("CHAT_MSG_ADDON", "AsedioA", "Q 1100 1", "CHANNEL", "Zed-Forever")
 check("invita", lastSent()[2]:match("^I %d+ 1000$") ~= nil and lastSent()[3] == "WHISPER" and lastSent()[4] == "Zed", true)
@@ -276,7 +277,7 @@ check("reto: entra a la fila", Net.state, "searching")
 check("reto: susurro a Zoe", lastSent()[2] .. " " .. lastSent()[3] .. " " .. lastSent()[4], "Q " .. ns.db.rating .. " 1 WHISPER Zoe")
 local kinds = {}
 for _, s in ipairs(SENT) do kinds[s[3]] = true end
-check("la fila avisa al grupo, a los de cerca y al retado", kinds.PARTY and kinds.YELL and kinds.WHISPER, true)
+check("la fila avisa al grupo y al retado (sin YELL)", kinds.PARTY and kinds.WHISPER and not kinds.YELL, true)
 STUB_GROUP = false
 Net.Cancel()
 -- a Zoe le llega el reto sin estar buscando: se le avisa cómo responder
@@ -379,3 +380,15 @@ S.Announce()
 check("cuenta su versión al grupo", lastSent()[2] .. " " .. lastSent()[3], "V asedio=1.2.2 PARTY")
 STUB_GROUP = false
 S.Open()
+
+-- si el juego rechaza un envío, la búsqueda sigue y se avisa una vez
+local realSend = C_ChatInfo.SendAddonMessage
+C_ChatInfo.SendAddonMessage = function() error("Invalid chat type") end
+SAID, STUB_GROUP = nil, true
+Net.Cancel()
+Net.Search()
+STUB_GROUP = false
+check("la búsqueda sigue aunque falle un envío", Net.state, "searching")
+check("y te avisa", SAID ~= nil and SAID:match("no se pudo enviar") ~= nil, true)
+Net.Cancel()
+C_ChatInfo.SendAddonMessage = realSend

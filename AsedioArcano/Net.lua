@@ -1,7 +1,7 @@
 -- En línea, solo con mensajes de addon (nada de servidores externos).
 --
--- Fila 1v1: los que buscan entran a un canal oculto y avisan "Q" cada 8 s ahí, a su grupo, a su
--- hermandad y a los que estén cerca (YELL). Para un amigo: /asedio retar Nombre (le llega por susurro).
+-- Fila 1v1: los que buscan entran a un canal oculto y avisan "Q" cada 8 s ahí, a su grupo y a su
+-- hermandad (YELL no existe para addons en el cliente moderno de Forever). Para un amigo: /asedio retar Nombre (le llega por susurro).
 -- Cuando dos se ven, el de nombre menor (orden alfabético) invita: I → Y → G.
 -- Así nunca se invitan los dos a la vez, y si alguien ya está con otro responde N.
 -- Partida: A ataque, K caída, B foto del tablero, F final, X abandono.
@@ -18,8 +18,14 @@ N.EVERY = 8
 N.PENDING_FOR = 5
 N.GROUP_WAIT = 10
 
+-- Un envío que falla (canal, cuenta de prueba, bloqueo del juego) no corta la búsqueda: se avisa una vez
+local warned = false
 local function sendTo(msg, kind, target)
-	C_ChatInfo.SendAddonMessage(C.PREFIX, msg, kind, target)
+	local ok, err = pcall(C_ChatInfo.SendAddonMessage, C.PREFIX, msg, kind, target)
+	if not ok and not warned then
+		warned = true
+		C.Say("no se pudo enviar un mensaje (" .. tostring(kind) .. "): " .. tostring(err))
+	end
 end
 
 local function groupKind() return IsInRaid and IsInRaid() and "RAID" or "PARTY" end
@@ -46,7 +52,6 @@ local function announce()
 	if id and id > 0 then sendTo(msg, "CHANNEL", id) end
 	if IsInGroup and IsInGroup() then sendTo(msg, groupKind()) end
 	if IsInGuild and IsInGuild() then sendTo(msg, "GUILD") end
-	sendTo(msg, "YELL")
 	if N.rival then sendTo(msg, "WHISPER", N.rival) end
 end
 

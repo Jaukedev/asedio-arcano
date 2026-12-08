@@ -5,8 +5,7 @@ caen, con runas de las escuelas de magia: limpia líneas para mandar escombros a
 
 - **Modos:** 1v1 en fila (contra otro jugador con el addon), contra el bot (3 niveles),
   récord en 2 minutos y asedio en grupo.
-- **Jugar con un amigo:** la fila avisa por un canal oculto, a tu grupo, a tu hermandad y a los que
-  estén cerca. Para retar a alguien directo: `/asedio retar Nombre Apellido` (o selecciónalo y escribe
+- **Jugar con un amigo:** la fila avisa por un canal oculto, a tu grupo y a tu hermandad. Para retar a alguien directo: `/asedio retar Nombre Apellido` (o selecciónalo y escribe
   `/asedio retar`). Los dos necesitan la misma versión. En WoW Forever las cuentas de prueba y de
   veterano no pueden mandar mensajes de addon.
 - **En vuelo:** el botón del Asedio, al lado del Orbe de Dalaran (arrastrable), crece bajo el
